@@ -76,13 +76,14 @@ nav{position:fixed;inset:auto 0 0;z-index:5;background:#0c0c0c;gap:0;padding-bot
 nav a,nav a[aria-current]{flex:1;display:grid;place-items:center;min-height:60px;padding:6px;border-radius:0;background:none;color:#c9c9c9;font-size:17px;border-top:4px solid transparent}
 nav a[aria-current]{color:#fff;border-top-color:#ff4d5e}
 main{padding-block:12px 28px}
-.chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:2px 16px;scrollbar-width:none}.chips::-webkit-scrollbar,.days::-webkit-scrollbar{display:none}.chips{gap:6px}.chips button{flex:1 0 auto;min-height:46px;padding:8px;font-size:15px}
+.chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:2px 16px;scrollbar-width:none}.chips::-webkit-scrollbar,.days::-webkit-scrollbar{display:none}.chips{gap:6px}.chips button{flex:1 0 auto;min-height:46px;padding:6px 8px;font-size:15px;line-height:1.2}.n{display:block;font-weight:600;font-size:17px;font-variant-numeric:tabular-nums}#fnow button{min-height:54px;border-radius:14px}
 .days{position:sticky;top:0;z-index:4;background:var(--bg);margin:0 -16px 8px;padding:8px 16px;scrollbar-width:none;border-bottom:1px solid var(--line)}.days button{min-width:70px;min-height:54px}
 
 .now{padding:14px 0 8px}.now h3,.ev h3{font-size:20px}
 .ev{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0 8px}.ev .h{font-size:24px;display:flex;gap:8px;align-items:baseline}.ev .c{grid-column:2;grid-row:1;align-self:center;max-width:52vw}.ev>div:nth-child(2){grid-column:1/-1;grid-row:2}
 .pied{padding:14px}
 }
+@media(max-width:350px){.chips{gap:4px}.chips button{padding-inline:5px;font-size:14px}}
 </style>
 <section id="programme" aria-label="Programme" hidden><div class="days" id="days" role="group" aria-label="Jour"></div>
 <div class="chips" id="ftype" role="group" aria-label="Type de programme"></div>
@@ -143,7 +144,7 @@ function vueNow(){
   }
   L.sort((a,b)=>ordre[a.c.id]-ordre[b.c.id]);
   const f=x=>fam(x.p), opts=[['tout','Tout'],...TYPES].map(([k,t])=>[k,t,k==='tout'?L.length:L.filter(x=>f(x)===k).length]);
-  $('fnow').innerHTML=opts.map(([k,t,q])=>`<button id="fn-${k}" data-k="${k}" aria-pressed="${S.now===k}">${t} ${q}</button>`).join('');
+  $('fnow').innerHTML=opts.map(([k,t,q])=>`<button id="fn-${k}" data-k="${k}" aria-pressed="${S.now===k}">${t} <span class="n">${q}</span></button>`).join('');
   const A=S.now==='tout'?L:L.filter(x=>f(x)===S.now), ouverts=new Set([...document.querySelectorAll('#lnow details[open]')].map(d=>d.closest('.now').dataset.c));
   $('lnow').innerHTML=A.map(({c,p})=>`<article class="now${p.k==='direct'?' islive':''}" data-c="${c.id}"><div><div class="ch">${E(c.nom)}</div><div class="tm">${H(p.s)} – ${H(p.e)}</div></div><div><h3>${titre(p)}</h3><p class="sub">${sous(p)}</p><div class="l">${badge(p)}<span class="orig">${origine(p)}</span></div><div class="bar" role="progressbar" aria-label="Avancement" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round((n-p.s)/(p.e-p.s)*100)}"><i style="width:${(n-p.s)/(p.e-p.s)*100}%"></i></div>${plus(p)}</div></article>`).join('')||`<p class="rien">${S.now==='direct'?'Aucun direct en ce moment.':'Rien dans cette catégorie en ce moment.'}</p>`;
   document.querySelectorAll('#lnow .now').forEach(a=>{if(ouverts.has(a.dataset.c)){const d=a.querySelector('details');if(d)d.open=true}});
