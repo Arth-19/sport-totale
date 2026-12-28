@@ -1,0 +1,49 @@
+name: Mise à jour du guide
+on:
+  schedule:            # heures UTC : environ 6h et 17h à Paris en hiver, 7h et 18h en été
+    - cron: '17 5 * * *'
+    - cron: '17 16 * * *'
+  workflow_dispatch:   # bouton « Run workflow »
+  push:
+    branches: [main]
+    paths: ['site/**', 'maj.py', '.github/workflows/maj.yml']
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: guide
+  cancel-in-progress: false
+jobs:
+  guide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Calculer le guide
+        run: |
+          calcul() { python3 maj.py --hist historique.json --out sortie --sans-resume; }
+          calcul || { sleep 90; calcul; }
+          python3 - <<'PY'
+          import json, sys
+          a = json.load(open('sortie/guide.json', encoding='utf8')); s = a[0]['sources']
+          if len(a) < 600 or not s['canal'] or not s['bein']:
+              sys.exit('Guide incomplet, le site garde la version précédente : %s' % s)
+          PY
+          mv sortie/guide.json site/guide.json
+          mv sortie/historique.json historique.json
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: pages
+        uses: actions/deploy-pages@v5
+      - name: Mémoriser les diffusions
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add historique.json
+          git diff --cached --quiet || { git commit -m 'Historique des diffusions'; git pull --rebase; git push; }
