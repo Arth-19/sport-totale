@@ -20,11 +20,11 @@ CAL = [  # calendriers officiels : date exacte des matchs
  (OF+'football.json/master/{s}/pt.1.json','Europe/Lisbon'), (OF+'worldcup.json/master/2026/worldcup.json',None)]
 
 # ---------- chaines ----------
-CH = [('cplus','CANAL+','CANAL+'),('foot','CANAL+ Foot','CANAL+'),('sport','CANAL+ Sport','CANAL+'),('s360','CANAL+ Sport 360','CANAL+'),
-      ('pl','CANAL+ Premier League','CANAL+'),('golf','GOLF+','CANAL+')]
-CH += [(f'live{i}',f'CANAL+ Live {i}','CANAL+ Live') for i in range(1,19)]
-CH += [(f'bein{i}',f'beIN SPORTS {i}','beIN SPORTS') for i in (1,2,3)] + [(f'max{i}',f'beIN SPORTS MAX {i}','beIN SPORTS') for i in range(4,11)]
-CH += [('euro1','Eurosport 1','Eurosport'),('euro2','Eurosport 2','Eurosport')] + [(f'e360_{i}',f'Eurosport 360 {i}','Eurosport') for i in range(1,9)]
+# ordre de la numerotation CANAL+ : 9-12, 66-72, 231-248 (Live), 250, 252-259 (Eurosport 360), 284-290 (beIN MAX)
+CH = [('cplus','CANAL+','CANAL+'),('s360','CANAL+ Sport 360','CANAL+'),('foot','CANAL+ Foot','CANAL+'),('sport','CANAL+ Sport','CANAL+')]
+CH += [(f'bein{i}',f'beIN SPORTS {i}','beIN SPORTS') for i in (1,2,3)] + [('euro1','Eurosport 1','Eurosport'),('euro2','Eurosport 2','Eurosport'),('golf','GOLF+','CANAL+')]
+CH += [(f'live{i}',f'CANAL+ Live {i}','CANAL+ Live') for i in range(1,19)] + [('pl','CANAL+ Premier League','CANAL+')]
+CH += [(f'e360_{i}',f'Eurosport 360 {i}','Eurosport') for i in range(1,9)] + [(f'max{i}',f'beIN SPORTS MAX {i}','beIN SPORTS') for i in range(4,11)]
 MAP = {
  'canal': {'CANAL+.fr':'cplus','CANAL+FOOT.fr':'foot','CANAL+SPORT.fr':'sport','CANAL+SPORT360.fr':'s360',
            **{f'CANAL+LIVE.{i}.fr':f'live{i}' for i in range(1,19)}},
@@ -145,17 +145,18 @@ def equipes(s):
 
 COMPEN={'Portuguese Primeira Liga':'Championnat du Portugal','French Ligue 2':'Ligue 2','French Coupe de France':'Coupe de France','Coupe de France':'Coupe de France','German Bundesliga':'Bundesliga','German 2. Bundesliga':'Bundesliga 2',
  'Turkish Super Lig':'Süper Lig','English Carabao Cup':'Coupe de la Ligue anglaise','English League Championship':'EFL Championship','German Cup':"Coupe d'Allemagne"}
-IDLE=rx(r"^(a venir|à venir|termin[ée]|programme (à venir|a venir|termin)|vivez en direct les|fin des programmes|beIN SPORTS, le plus grand|no match|end of programs)")
+IDLE=rx(r"^(a venir|à venir|termin[ée]|programme (à venir|a venir|termin)|vivez en direct les|fin des programmes|beIN SPORTS, le plus grand|no match|end of programs|[àa] bient[ôo]t sur)")
 DOC=rx(r"\bdoc\b|documentaire|odyss[ée]e|int[ée]rieur sport|le match qui a chang|anatomy of|racing on the edge|hall of fame|power of sports|unlock the power|endurance uncovered|diggers|serving sunshine|duh jedrenja|when the game speaks|afrique du sud : le rugby|pourquoi moi|passion sous pression|au-del[àa] des sommets|gardien ou rien|le graal|raid des aliz|beunited|bein story|les matchs de ma vie|terrains d'espoirs|XXI, le sport|entretien |portrait|a beautiful obsession|histoires? de (premier|champions)")
-RES=rx(r"r[ée]sum[ée]|temps forts|meilleurs moments|best of|\bzap\b|retour sur|r[ée]tro\b|on board|[çc]a s'est pass[ée]|l'ann[ée]e .*20\d\d|replay coupe|le meilleur de|sport ?50|grand zap|condens[ée]")
+PROMO=rx(r"\bsur (canal ?\+|bein|eurosport|golf ?\+)")  # "La Premier League sur Canal+" : habillage, pas un match
+RES=rx(r"^sommaire|: divers\b|r[ée]sum[ée]|temps forts|meilleurs moments|best of|\bzap\b|retour sur|r[ée]tro\b|on board|[çc]a s'est pass[ée]|l'ann[ée]e .*20\d\d|replay coupe|le meilleur de|sport ?50|grand zap|condens[ée]")
 MAG=rx(r"magazine|\bmag\b|mag\. |emission|[ée]mission|\bjt\b|avant-match|apr[èe]s-match|d[ée]brief|\bextra\b|canal (rugby club|sports quiz|rugby manager)|salon vip|a point|court central|made in england|this is paris|rugby pack|europe arena|le coach|jour de coupe|[çc]a se passe|sports show|cycling show|uci gala|tous en jeu|snl nfl|fractionn|trail 360|24h de boulleau|lundi grand prix|formula one, le mag|la clinique|inspecteur|jour de gloire|au micro")
 COMP=rx(r"premier league|top 14|pro d2|champions cup|challenge cup|ligue des champions|ligue europa|ligue conf|bundesliga|ligue 2|s[üu]per lig|coupe d|championnat d|\bnba\b|\bnfl\b|\bnhl\b|\bncaa\b|euroligue|volstar|starligue|euro f|euro m|united cup|\batp|\bwta|open |masters|pga|dp world|grand prix|\bgp\b|efl|coupe intercont|jeux olymp|tournoi|wtgl|\btgl\b|qualifications|chi de|world tour|\bligue\b")
-MULTI=rx(r"^multi(plex|ligue)|red ?zone")
+MULTI=rx(r"^(the )?multi(plex|ligue)|red ?zone")
 US={'Basket':r'\bnba\b','Football américain':r'nfl|ncaa','Hockey sur glace':r'nhl'}
 MOIS={'janv':1,'fevr':2,'mars':3,'avr':4,'mai':5,'juin':6,'juil':7,'aout':8,'sept':9,'oct':10,'nov':11,'dec':12}
 # evenements reconnaissables a leur periode : hors periode = ancienne edition
 PERIODE=[(rx(r'kitzb|wengen|adelboden|schladming'),(1,)),(rx(r'innsbruck \(h\) : hs|bischofshofen'),(1,)),(rx(r'roland-garros'),(5,6)),(rx(r'heures d.*le mans|24h'),(6,)),(rx(r'champions cup.*(demi|quart|finale)|challenge cup.*(demi|quart|finale)'),(4,5)),
- (rx(r"championnat du monde, sheffield"),(4,5)),(rx(r"sao paolo|imola|spa f|monza|fuji|barcelon.*course"),(4,5,6,7,9,10)),(rx(r'planica'),(3,4)),(rx(r'coupe du monde.*(16e|8e|groupe [a-l]\b|quart|demi)'),(6,7))]
+ (rx(r"championnat du monde, sheffield"),(4,5)),(rx(r"sao paolo|imola|spa f|monza|fuji|barcelon.*course"),(4,5,6,7,9,10)),(rx(r'planica'),(3,4)),(rx(r"masters d'augusta"),(4,)),(rx(r'open britannique|evian'),(7,8)),(rx(r'ryder cup|solheim'),(9,)),(rx(r'pga championship|uspga'),(5,)),(rx(r'players championship'),(3,)),(rx(r'coupe du monde.*(16e|8e|groupe [a-l]\b|quart|demi)'),(6,7))]
 GEN=rx(r"^(diffusion d'un match|retransmission d'un match|courses cyclistes|a d[ée]couvrir les plus belles|a suivre des matchs|suivez les rencontres|canal\+, diffuseur|profitez des)")
 
 def preparer(p):
@@ -202,6 +203,7 @@ def genre(p):
     dur=(p['b']-p['a']).total_seconds()/60
     if IDLE.search(p['orig']): return 'attente'
     if p['sur_direct']: return 'match'
+    if PROMO.search(p['orig']) and not p['eq']: return 'resume'
     if p['c']=='cplus':
         if MULTI.search(p['t']) or (p['eq'] and COMP.search(z)) : return 'match'
         if re.search(r"doc\. sport|sport|f1|top 14|premier league|ligue des champions|rugby club|moto ?gp",z,re.I) and not re.search(r'film|s[ée]rie|t[ée]l[ée]film',p['x'],re.I): pass
@@ -256,8 +258,14 @@ def deviner(p,h,cal):
 
 class Hist:
     """premieres diffusions reperees : cle -> [iso, chaine, direct] ; matchs : [sport, eq1, eq2, iso, chaine, direct]"""
-    def __init__(s,o): s.k=o.get('k',{}); s.m=o.get('m',[]); s.debut=o.get('debut')
-    def json(s): return dict(debut=s.debut,k=s.k,m=s.m)
+    def __init__(s,o):
+        s.k=o.get('k',{}); s.m=o.get('m',[]); s.debut=o.get('debut')
+        if o.get('v',1)<2:  # anciennes regles : ces chaines etaient classees trop vite en direct
+            for v in s.k.values():
+                if v[1] in('golf','pl'): v[2]=0
+            for m in s.m:
+                if m[4]=='golf': m[5]=0
+    def json(s): return dict(v=2,debut=s.debut,k=s.k,m=s.m)
     def match(s,p):
         us=bool(p['sp'] in US and re.search(US[p['sp']],norm(p['t']+' '+p['x']+' '+p['cat']))); best=None
         for r in s.m:
@@ -331,7 +339,9 @@ def classer(p,g,h,cal):
         ec=(p['a']-o[2]).total_seconds()/60
         if -80<=ec<=25: return 'direct',1,None,None
         if ec>90 and (o[3] or prev): return 'redif',1,o[2].astimezone(PARIS).date().isoformat(),'match'
-    if p['c'].startswith('live'): return 'direct',1,None,None
+    if p['c'].startswith(('live','e360')): return 'direct',1,None,None
+    if MULTI.search(p['orig']) and 'premier league' in norm(z):
+        return ('direct',1,None,None) if any(m[4]=='Europe/London' and abs((p['a']-m[2]).total_seconds())<=2100 for m in cal) else ('redif',0,None,None)
     if prev:
         d=D.datetime.fromisoformat(prev[0])
         if p['a']-d>D.timedelta(minutes=45):
@@ -339,8 +349,15 @@ def classer(p,g,h,cal):
         if prev[2]: return 'direct',int(prev[1]!=p['c']),None,None
     for r,ms in PERIODE:
         if r.search(z) and loc.month not in ms: return 'redif',0,None,'ancienne'
+    if p['sp']=='Golf':
+        n=norm(z); t=re.search(r'\b([1-4])(?:er|e) tour|\bjour ([1-4])\b',n)
+        if re.search(r'\d(er|e) et \d(er|e) (tour|partie)',n): return 'redif',0,None,None
+        if t:  # un tournoi se joue du jeudi (1er tour) au dimanche (4e tour)
+            j=int(t[1] or t[2])+2
+            return ('direct' if loc.weekday()==j or (loc.hour<5 and loc.weekday()==(j+1)%7) else 'redif'),0,None,None
+        if p['c']=='golf': return 'inconnu',0,None,None
     if p['c'] in('cplus','foot','sport','s360','pl','golf'):
-        if not p['eq'] and p['src']=='france': return ('redif' if loc.minute%5 or hh<12 else 'inconnu'),0,None,None
+        if not p['eq'] and p['src'] in('france','xmltvfr'): return ('redif' if loc.minute%5 or hh<12 else 'inconnu'),0,None,None
         if loc.minute%5: return 'redif',0,None,None
         return ('direct',0,None,None) if hh>=9 or hh<2 else ('redif',0,None,None)
     if MULTI.search(p['t']): return 'direct',0,None,None
@@ -359,12 +376,17 @@ def classer(p,g,h,cal):
 
 def traiter(progs,h,cal):
     """ordre chronologique ; a debut egal, chaines Live d'abord"""
-    out=[]
+    out=[]; e360=[]
+    for p in progs:
+        if p['c'].startswith('e360'): q=dict(p); preparer(q); e360+=[q] if genre(q)=='match' else []
     for p in sorted(progs,key=lambda p:(p['a'],not p['c'].startswith('live'),p['c'])):
         preparer(p); g=genre(p)
         if g=='match': deviner(p,h,cal)
         if g in('attente','hors'): out.append((p,g,('',0,None,None))); continue
-        r=classer(p,g,h,cal); out.append((p,g,r))
+        r=classer(p,g,h,cal)
+        # Eurosport 1/2 a plusieurs jours : direct si Eurosport 360 montre le meme sport au meme moment
+        if r[0]=='inconnu' and p['c'].startswith('euro') and any(q['sp']==p['sp'] and abs(q['a']-p['a'])<=D.timedelta(minutes=20) for q in e360): r=('direct',0,None,None)
+        out.append((p,g,r))
         o=officiel(p,cal) if g=='match' else None
         if r[3]!='match' and not (p['c'].startswith('euro') and p['src']!='eurosport' and g=='match'): h.ajoute(p,g,r[0]=='direct')
     return out
@@ -401,6 +423,7 @@ def main():
     lignes=[]; fin={}
     for p,g,(k,sur,o,nat) in res:
         fin[p['c']]=max(fin.get(p['c'],''),p['b'].isoformat(timespec='minutes'))
+        if g=='hors' or k=='inconnu': continue  # seuls le sport et les statuts assez surs sont publies
         r=dict(c=p['c'],s=int(p['a'].timestamp()//60),e=int(p['b'].timestamp()//60),g=g)
         if g!='attente':
             r['t']=p['comp'] if p.get('seul') and not p['eq'] else p['t']
