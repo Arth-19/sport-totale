@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sport sur La Totale</title>
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sport Totale"><meta name="theme-color" content="#0c0c0c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#131313);--ink:light-dark(#111,#f3f1ee);--mut:light-dark(#5b5b5b,#aaa6a0);--line:light-dark(#dcdcdc,#343434);--soft:light-dark(#f2f2f0,#1f1f1f);--live:light-dark(#d3122a,#ff4d5e);--re:light-dark(#1c4fa0,#8db7ff);--doc:light-dark(#7a4b00,#f0b957)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+.in{max-width:1080px;margin:auto;padding-inline:16px}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--re);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:#0c0c0c;color:#fff;padding-top:20px}
+.top{display:flex;justify-content:space-between;align-items:end;gap:16px}
+h1{font-size:clamp(32px,6vw,46px)}
+#clock{font-size:clamp(32px,6vw,46px);font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+#maj{margin:6px 0 16px;color:#c9c9c9;font-size:15px}
+nav{display:flex;gap:4px}
+nav a{padding:12px 18px;color:#fff;text-decoration:none;font-weight:600;border-radius:6px 6px 0 0;min-height:46px}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+main{padding-block:20px 48px}
+.msg{background:var(--soft);padding:14px 16px;border-radius:6px;margin:0 0 16px}
+</style>
+<header><div class="in"><div class="top"><h1>Le sport sur CANAL+ La Totale</h1><div id="clock" class="big" aria-hidden="true"></div></div>
+<p id="maj">Chargement du guide…</p>
+<nav aria-label="Vues"><a href="#maintenant" id="n1">En ce moment</a><a href="#programme" id="n2">Programme</a></nav></div></header>
+<main class="in">
+<p class="msg" id="alerte" hidden></p>
+<style>
+.b{display:inline-block;padding:2px 8px;border-radius:4px;font-weight:600;font-size:14px;line-height:1.4;border:1.5px solid currentColor;white-space:nowrap}
+.direct{background:var(--live);border-color:var(--live);color:light-dark(#fff,#1a0004)}.direct.est{background:none;color:var(--live)}
+.redif{color:var(--re)}.doc,.resume{color:var(--doc)}.mag,.hors,.inconnu{color:var(--mut)}
+.orig{color:var(--mut);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:8px 14px;border:1.5px solid var(--line);border-radius:22px;background:none;cursor:pointer;font-weight:500}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.now{display:grid;grid-template-columns:170px minmax(0,1fr);gap:4px 20px;padding:16px 0;border-bottom:1px solid var(--line)}
+.now h3,.ev h3{font-size:24px}
+.now .ch{font-weight:600;font-size:17px}
+.now .tm{color:var(--mut);font-size:15px;font-variant-numeric:tabular-nums}
+.l{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:6px}
+.sub{margin:2px 0 0}
+.bar{height:5px;background:var(--line);border-radius:3px;margin:10px 0 6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--mut)}.islive .bar i{background:var(--live)}
+.next{font-size:15px;color:var(--mut);margin:0}
+
+.rien{margin:20px 0 0;color:var(--mut)}
+details{margin-top:4px;font-size:15px}summary{cursor:pointer;color:var(--mut);padding:4px 0;width:max-content;max-width:100%}details p{margin:2px 0 4px;max-width:68ch}
+@media(max-width:600px){.now{grid-template-columns:1fr}.now>div:first-child{display:flex;justify-content:space-between;gap:10px;align-items:baseline}}
+</style>
+<section id="maintenant" aria-label="En ce moment"><div class="chips" id="fnow" role="group" aria-label="Filtrer les chaînes"></div><div id="lnow"></div></section>
+<style>
+.days{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;margin-bottom:12px}
+.days button{flex:none;min-height:56px;min-width:74px;border:0;border-radius:6px;background:var(--soft);cursor:pointer;padding:6px 12px;line-height:1.2}
+.days b{display:block;font:700 22px/1 "Barlow Condensed","Arial Narrow",sans-serif}
+.days button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 4px}
+.outils{display:flex;gap:8px;margin-top:12px}.outils button,#fraz{min-height:48px;padding:8px 16px;border:1.5px solid var(--line);border-radius:6px;background:none;font-weight:600;cursor:pointer}#ftog{display:none}
+.ligne{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px}#fraz{border:0;padding-inline:4px;text-decoration:underline}
+.f label{font-size:14px;color:var(--mut)}
+.f select,#fq{width:100%;min-height:48px;font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);}.f select{margin-top:3px}
+.ck{display:flex;gap:10px;align-items:center;min-height:48px;cursor:pointer}.ck input{width:24px;height:24px;accent-color:var(--ink)}
+#nb{color:var(--mut);margin:8px 0 0;scroll-margin-top:84px}
+.ev{display:grid;grid-template-columns:84px minmax(0,1fr) 210px;gap:4px 18px;padding:14px 0;border-bottom:1px solid var(--line)}
+.ev .h{font-size:28px;font-variant-numeric:tabular-nums}.ev .h small{display:block;font:500 14px/1.4 Barlow,sans-serif;color:var(--mut)}
+.ev .c{font-weight:600;text-align:right}.ev .c span{display:block}
+.ev.fini{opacity:.62}
+.pied{margin-top:32px;background:var(--soft);border-radius:6px;padding:16px 18px;font-size:15px}.pied h2{font-size:22px;margin-bottom:8px}.pied p{margin:0 0 8px;max-width:75ch}
+summary{min-height:44px;display:flex;align-items:center;gap:6px;touch-action:manipulation}summary::before{content:"+";font-weight:600;font-size:20px;line-height:1}details[open] summary::before{content:"–"}summary::-webkit-details-marker{display:none}
+button,select,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media(max-width:640px){
+body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+header{padding-block:12px}h1{font-size:24px}#clock{font-size:28px}#maj{margin:2px 0 0;font-size:14px}.top{align-items:center}
+nav{position:fixed;inset:auto 0 0;z-index:5;background:#0c0c0c;gap:0;padding-bottom:env(safe-area-inset-bottom,0px);border-top:1px solid #3a3a3a}
+nav a,nav a[aria-current]{flex:1;display:grid;place-items:center;min-height:60px;padding:6px;border-radius:0;background:none;color:#c9c9c9;font-size:17px;border-top:4px solid transparent}
+nav a[aria-current]{color:#fff;border-top-color:#ff4d5e}
+main{padding-block:12px 28px}
+.chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:2px 16px;scrollbar-width:none}.chips::-webkit-scrollbar,.days::-webkit-scrollbar{display:none}.chips button{flex:none;min-height:46px}
+.days{position:sticky;top:0;z-index:4;background:var(--bg);margin:0 -16px 8px;padding:8px 16px;scrollbar-width:none;border-bottom:1px solid var(--line)}.days button{min-width:70px;min-height:54px}
+
+#ftog{display:block;flex:none;white-space:nowrap}#filtres:not(.ouvert){display:none}
+.now{padding:14px 0 8px}.now h3,.ev h3{font-size:23px}
+.ev{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0 8px}.ev .h{font-size:24px;display:flex;gap:8px;align-items:baseline}.ev .c{grid-column:2;grid-row:1;align-self:center;max-width:52vw}.ev>div:nth-child(2){grid-column:1/-1;grid-row:2}
+.pied{padding:14px}
+}
+</style>
+<section id="programme" aria-label="Programme" hidden><div class="days" id="days" role="group" aria-label="Jour"></div>
+<div class="chips" id="ftype" role="group" aria-label="Type de programme"></div>
+<div class="outils"><input id="fq" type="search" enterkeyhint="search" aria-label="Rechercher une équipe ou une compétition" placeholder="Équipe, compétition…" autocomplete="off"><button id="ftog" type="button" aria-expanded="false" aria-controls="filtres">Filtres</button></div>
+<div id="filtres"><div class="f"><label>Sport<select id="fsport"></select></label><label>Chaîne<select id="fch"></select></label></div>
+<div class="ligne"><label class="ck"><input type="checkbox" id="fpast"> Afficher les programmes terminés</label><button id="fraz" type="button">Effacer les filtres</button></div></div>
+<p id="nb" aria-live="polite"></p><div id="lprog"></div></section>
+<aside class="pied"><h2>Comment lire les statuts</h2>
+<p><span class="b direct">Direct</span> confirmé par une source : calendrier officiel, canal événementiel, ou première diffusion repérée. <span class="b direct est">Direct probable</span> déduit de l'horaire et de l'absence de diffusion antérieure.</p>
+<p><span class="b redif">Rediffusion</span> avec la date du match, de l'émission ou de la première diffusion repérée quand elle est connue. L'app mémorise les diffusions depuis le <span id="histo"></span>.</p>
+<p><span class="b inconnu">À vérifier</span> le guide TV ne permet pas de trancher.</p>
+<p id="manque"></p><p>Guide personnel non officiel, établi à partir de guides TV publics. Heures de Paris. Les chaînes peuvent modifier leur grille en dernière minute.</p></aside>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i), TZ='Europe/Paris', E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const F=o=>new Intl.DateTimeFormat('fr-FR',{timeZone:TZ,...o}), fh=F({hour:'2-digit',minute:'2-digit'}), fk=new Intl.DateTimeFormat('en-CA',{timeZone:TZ}), fj=F({weekday:'short'}), fd=F({day:'numeric',month:'short'}), fl=F({day:'numeric',month:'long',year:'numeric'}), fm=F({weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+const H=m=>fh.format(m*6e4), K=m=>fk.format(m*6e4), N=()=>Date.now()/6e4, nz=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const TYPES=[['direct','Directs'],['redif','Rediffusions'],['resume','Résumés'],['doc','Documentaires'],['mag','Magazines']];
+let meta=null,P=[],CH={},ordre={};
+const S={types:['direct','redif'],sport:'',ch:'',q:'',past:false,now:'tout',day:null};
+try{const o=JSON.parse(localStorage.getItem('sport-totale')||'{}');for(const k of['types','sport','ch','past','now'])if(k in o)S[k]=o[k]}catch(e){}
+const save=()=>{try{const{types,sport,ch,past,now}=S;localStorage.setItem('sport-totale',JSON.stringify({types,sport,ch,past,now}))}catch(e){}};
+
+// famille d'un programme pour les filtres
+const fam=p=>p.g==='match'?p.k:p.g, passe=p=>S.types.includes(fam(p))||(fam(p)==='inconnu'&&(S.types.includes('direct')||S.types.includes('redif')));
+const jour=o=>{const d=Date.parse(o+'T12:00:00Z');return o===K(N())?"aujourd'hui":o===K(N()-1440)?'hier':fl.format(d)};
+function badge(p){
+  if(p.g==='hors')return'<span class="b hors">Hors sport</span>';
+  if(p.g==='match'){
+    if(p.k==='direct')return`<span class="b direct${p.q?'':' est'}">${p.q?'Direct':'Direct probable'}</span>`;
+    if(p.k==='redif')return'<span class="b redif">Rediffusion</span>';
+    return'<span class="b inconnu">À vérifier</span>';
+  }
+  const n={doc:'Documentaire',resume:'Résumé / rétro',mag:'Magazine'}[p.g];
+  return`<span class="b ${p.g}">${n}</span>`+(p.k==='redif'?' <span class="b redif">Rediffusion</span>':'');
+}
+function origine(p){
+  if(p.k==='inedit')return'Inédit';
+  if(p.k==='redif'){
+    if(p.n==='mondial')return'Match de la Coupe du monde de juin-juillet 2026';
+    if(p.n==='ancienne')return"Édition précédente, date non communiquée";
+    if(!p.o)return'Date du direct non communiquée';
+    const j=jour(p.o), le=/^(hier|auj)/.test(j)?j:'le '+j;
+    return{match:'Match joué '+le,direct:'Diffusé en direct '+le,emission:/^(hier|auj)/.test(j)?"Émission d'"+j:'Émission du '+j,diffusion:'Déjà diffusé '+le}[p.n]||'';
+  }
+  return p.g==='match'&&p.k==='inconnu'?'Direct ou rediffusion, le guide ne le précise pas':'';
+}
+const titre=p=>E(p.t.replace(' / ',' – '));
+const sous=p=>[p.sp&&p.sp!=='Omnisports'&&!nz(p.t).startsWith(nz(p.sp))?p.sp:'',p.x&&nz(p.x)!==nz(p.sp||'')&&!/^(Doc|Mag)\. ?Sport/i.test(p.x)?p.x:'',p.v?'affiche non précisée':''].filter(Boolean).map(E).join(' · ');
+const plus=p=>p.d?`<details><summary>Détails</summary><p>${E(p.d)}</p></details>`:'';
+
+function vueNow(){
+  const n=N(), L=[];
+  for(const c of meta.chaines){
+    const l=P.filter(p=>p.c===c.id), p=l.find(p=>p.s<=n&&p.e>n&&p.g!=='attente');
+    const nx=l.find(q=>q.s>n&&q.g!=='attente'&&q.g!=='hors');
+    if(p)L.push({c,p,nx});
+  }
+  const rg=x=>x.p.g==='match'?(x.p.k==='direct'?(x.p.q?0:1):x.p.k==='inconnu'?2:3):{resume:4,doc:5,mag:6,hors:7}[x.p.g];
+  L.sort((a,b)=>rg(a)-rg(b)||ordre[a.c.id]-ordre[b.c.id]);
+  const f=x=>fam(x.p), opts=[['tout','Tout'],...TYPES].map(([k,t])=>[k,t,k==='tout'?L.length:L.filter(x=>f(x)===k).length]);
+  $('fnow').innerHTML=opts.map(([k,t,q])=>`<button id="fn-${k}" data-k="${k}" aria-pressed="${S.now===k}">${t} ${q}</button>`).join('');
+  const A=S.now==='tout'?L:L.filter(x=>f(x)===S.now), ouverts=new Set([...document.querySelectorAll('#lnow details[open]')].map(d=>d.closest('.now').dataset.c));
+  $('lnow').innerHTML=A.map(({c,p,nx})=>`<article class="now${p.k==='direct'?' islive':''}" data-c="${c.id}"><div><div class="ch">${E(c.nom)}</div><div class="tm">${H(p.s)} – ${H(p.e)}</div></div><div><h3>${titre(p)}</h3><p class="sub">${sous(p)}</p><div class="l">${badge(p)}<span class="orig">${origine(p)}</span></div><div class="bar" role="progressbar" aria-label="Avancement" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round((n-p.s)/(p.e-p.s)*100)}"><i style="width:${(n-p.s)/(p.e-p.s)*100}%"></i></div><p class="next">${nx?`Ensuite à ${K(nx.s)!==K(n)?fd.format(nx.s*6e4)+', ':''}${H(nx.s)} : ${titre(nx)}${nx.g==='match'&&nx.k==='direct'?' (direct)':''}`:'Suite non publiée'}</p>${plus(p)}</div></article>`).join('')||`<p class="rien">${S.now==='direct'?'Aucun direct en ce moment.':'Rien dans cette catégorie en ce moment.'}</p>`;
+  document.querySelectorAll('#lnow .now').forEach(a=>{if(ouverts.has(a.dataset.c)){const d=a.querySelector('details');if(d)d.open=true}});
+}
+
+function vueProg(){
+  const n=N(), jours=[...new Set(P.filter(p=>p.e>n||K(p.s)===K(n)).map(p=>K(p.s)))].filter(d=>d>=K(n)).sort();
+  if(!jours.includes(S.day))S.day=jours[0];
+  $('days').innerHTML=jours.map(d=>{const t=Date.parse(d+'T12:00:00Z');return`<button id="d-${d}" data-d="${d}" aria-pressed="${S.day===d}">${d===K(n)?'Auj.':fj.format(t)}<b>${fd.format(t)}</b></button>`}).join('');
+  $('ftype').innerHTML=TYPES.map(([k,t])=>`<button id="ft-${k}" data-k="${k}" aria-pressed="${S.types.includes(k)}">${t}</button>`).join('');
+  compte();const q=nz(S.q.trim()), cherche=!!q;
+  let L=P.filter(p=>p.g!=='attente'&&p.g!=='hors'&&(cherche?p.s>=n-1440:K(p.s)===S.day)&&passe(p)&&(!S.sport||p.sp===S.sport)&&(!S.ch||p.c===S.ch||CH[p.c+'_g']===S.ch)&&(S.past||p.e>n)&&(!q||nz([p.t,p.x,p.sp,CH[p.c]].join(' ')).includes(q)));
+  // même match au même moment sur plusieurs chaînes : une seule ligne
+  const G=[];
+  for(const p of L){const g=p.g==='match'&&!p.v&&G.find(g=>g.p.t===p.t&&Math.abs(g.p.s-p.s)<=10);if(g)g.c.push(p.c);else G.push({p,c:[p.c]})}
+  $('nb').textContent=(cherche?'Tous les jours : ':'')+(G.length?`${G.length} programme${G.length>1?'s':''}`:'Aucun programme avec ces filtres.');
+  $('lprog').innerHTML=G.map(({p,c})=>`<article class="ev${p.e<=n?' fini':''}"><div class="h big">${H(p.s)}<small>${cherche?fd.format(p.s*6e4):'fin '+H(p.e)}</small></div><div><h3>${titre(p)}</h3><p class="sub">${sous(p)}</p><div class="l">${badge(p)}<span class="orig">${p.s<=n&&p.e>n?'En cours. ':''}${origine(p)}</span></div>${plus(p)}</div><div class="c">${c.sort((a,b)=>ordre[a]-ordre[b]).map(x=>`<span>${E(CH[x])}</span>`).join('')}</div></article>`).join('');
+}
+function vue(){
+  const v=location.hash==='#programme'?'programme':'maintenant';
+  for(const[i,k]of[['n1','maintenant'],['n2','programme']]){$(k).hidden=k!==v;k===v?$(i).setAttribute('aria-current','page'):$(i).removeAttribute('aria-current')}
+  if(meta)(v==='programme'?vueProg:vueNow)();
+}
+let min=-1;
+function tic(){const n=N();$('clock').textContent=H(n);if(meta&&Math.floor(n)!==min){min=Math.floor(n);if(!$('maintenant').hidden)vueNow()}}
+const RUB=['fnow','days','ftype'];
+const garde=fn=>e=>{const b=e.target.closest('button');if(!b)return;const id=b.id,sc=RUB.map(i=>$(i).scrollLeft);fn(b.dataset);save();vue();RUB.forEach((i,k)=>$(i).scrollLeft=sc[k]);const x=$(id);if(x){x.focus({preventScroll:true});const p=x.parentElement;p.scrollTo({left:x.offsetLeft-p.offsetLeft-(p.clientWidth-x.offsetWidth)/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}};
+const compte=()=>{const n=(S.sport?1:0)+(S.ch?1:0)+(S.past?1:0);$('ftog').textContent=n?`Filtres (${n})`:'Filtres';$('fraz').hidden=!n&&!S.q};
+$('fnow').addEventListener('click',garde(d=>S.now=d.k));
+$('days').addEventListener('click',e=>{const b=e.target.closest('button');garde(d=>S.day=d.d)(e);if(b&&matchMedia('(max-width:640px)').matches&&$('days').getBoundingClientRect().top<=0)$('nb').scrollIntoView({block:'start'})});
+$('ftog').addEventListener('click',()=>{const o=$('filtres').classList.toggle('ouvert');$('ftog').setAttribute('aria-expanded',o)});
+$('fraz').addEventListener('click',()=>{S.sport=S.ch=S.q='';S.past=false;$('fsport').value=$('fch').value=$('fq').value='';$('fpast').checked=false;save();vueProg()});
+$('fq').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+$('ftype').addEventListener('click',garde(d=>S.types=S.types.includes(d.k)?S.types.filter(x=>x!==d.k):[...S.types,d.k]));
+for(const[i,k]of[['fsport','sport'],['fch','ch']])$(i).addEventListener('change',e=>{S[k]=e.target.value;save();vueProg()});
+$('fq').addEventListener('input',e=>{S.q=e.target.value;vueProg()});
+$('fpast').addEventListener('change',e=>{S.past=e.target.checked;save();vueProg()});
+addEventListener('hashchange',()=>{vue();scrollTo(0,0)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){min=-1;tic()}});
+
+async function charge(){
+  try{
+    const r=await fetch('guide.json',{cache:'no-cache'});if(!r.ok)throw Error(r.status);
+    const a=await r.json();meta=a[0];P=a.slice(1).sort((x,y)=>x.s-y.s);
+    meta.chaines.forEach((c,i)=>{CH[c.id]=c.nom;CH[c.id+'_g']='g:'+c.grp;ordre[c.id]=i});
+    const maj=Date.parse(meta.maj);$('maj').textContent='Guide mis à jour '+fm.format(maj);
+const perime=meta.chaines.filter(c=>c.fin&&Date.parse(c.fin)<Date.now()).map(c=>c.nom);
+    if(perime.length){$('alerte').hidden=false;$('alerte').textContent='Grille épuisée, en attente de la prochaine mise à jour : '+perime.join(', ')+'.'}
+    $('histo').textContent=meta.histo?fl.format(Date.parse(meta.histo)):'premier jour';
+    const sans=meta.chaines.filter(c=>!c.fin).map(c=>c.nom), e=sans.filter(x=>/360 \d/.test(x)&&/Euro/.test(x)), aut=sans.filter(x=>!e.includes(x)); if(e.length)aut.push('Eurosport 360');
+    $('manque').textContent=aut.length?'Grille indisponible pour le moment : '+aut.join(', ')+'.':'';
+    const sp=[...new Set(P.map(p=>p.sp).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+    $('fsport').innerHTML='<option value="">Tous les sports</option>'+sp.map(s=>`<option>${E(s)}</option>`).join('');
+    const gr=[...new Set(meta.chaines.map(c=>c.grp))];
+    $('fch').innerHTML='<option value="">Toutes les chaînes</option>'+gr.map(g=>`<optgroup label="${E(g)}"><option value="g:${E(g)}">Tout ${E(g)}</option>${meta.chaines.filter(c=>c.grp===g&&c.fin).map(c=>`<option value="${E(c.id)}">${E(c.nom)}</option>`).join('')}</optgroup>`).join('');
+    $('fsport').value=S.sport;if($('fsport').selectedIndex<0){$('fsport').value='';S.sport=''}
+    $('fch').value=S.ch;if($('fch').selectedIndex<0){$('fch').value='';S.ch=''}
+    $('fpast').checked=S.past;vue();
+  }catch(e){$('maj').textContent='';$('alerte').hidden=false;$('alerte').textContent="Le guide n'a pas pu être chargé. Rechargez la page dans un instant."}
+}
+vue();tic();setInterval(tic,5000);charge();setInterval(charge,36e5);
+}
+</script></body></html>
