@@ -41,9 +41,10 @@ main{padding-block:20px 48px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{min-height:44px;padding:8px 14px;border:1.5px solid var(--line);border-radius:22px;background:none;cursor:pointer;font-weight:500}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.now{display:grid;grid-template-columns:170px minmax(0,1fr);gap:4px 20px;padding:16px 0;border-bottom:1px solid var(--line)}
+.now{display:grid;grid-template-columns:200px minmax(0,1fr);gap:4px 20px;padding:16px 0;border-bottom:1px solid var(--line)}
 .now h3,.ev h3{font-size:21px;font-weight:600;line-height:1.15}
 .now .ch{font-weight:600;font-size:17px}
+.num{display:inline-block;min-width:26px;padding:0 5px;border-radius:4px;background:var(--ink);color:var(--bg);font-size:14px;line-height:20px;text-align:center;font-variant-numeric:tabular-nums;vertical-align:1px}
 .now .tm{color:var(--mut);font-size:15px;font-variant-numeric:tabular-nums}
 .l{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:6px}
 .sub{margin:5px 0 0;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center}.sub:empty{display:none}
@@ -101,7 +102,7 @@ article:not(.plein) .sub,article:not(.plein) .l{flex-wrap:nowrap}
 <aside class="pied"><h2>Comment lire les statuts</h2>
 <p><span class="b direct">Direct</span> déduit des calendriers officiels, de la chaîne, de l'horaire et de l'absence de diffusion antérieure. Une erreur reste possible.</p>
 <p><span class="b redif">Rediffusion</span> avec la date de l'événement ou de l'émission. « Déjà diffusé » indique le premier passage repéré, quand la date de l'événement est inconnue. L'app mémorise les diffusions depuis le <span id="histo"></span>.</p>
-<p id="manque"></p><p>Guide personnel non officiel, établi à partir de guides TV publics. Heures de Paris. Les chaînes peuvent modifier leur grille en dernière minute.</p></aside>
+<p id="manque"></p><p>Dans « En ce moment », le numéro devant chaque chaîne est son canal sur les décodeurs CANAL+ ; il peut différer sur la box d'un opérateur. Guide personnel non officiel, établi à partir de guides TV publics. Heures de Paris. Les chaînes peuvent modifier leur grille en dernière minute.</p></aside>
 </main>
 <script>
 {
@@ -109,6 +110,10 @@ const $=i=>document.getElementById(i), TZ='Europe/Paris', E=s=>String(s??'').rep
 const F=o=>new Intl.DateTimeFormat('fr-FR',{timeZone:TZ,...o}), fh=F({hour:'2-digit',minute:'2-digit'}), fk=new Intl.DateTimeFormat('en-CA',{timeZone:TZ}), fj=F({weekday:'short'}), fd=F({day:'numeric',month:'short'}), fc=F({day:'numeric',month:'short'}), fl=F({day:'numeric',month:'long',year:'numeric'}), fm=F({weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
 const H=m=>fh.format(m*6e4), K=m=>fk.format(m*6e4), N=()=>Date.now()/6e4, nz=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const TYPES=[['direct','Directs'],['redif','Rediffusions'],['autre','Autres']]; // filtres ; les étiquettes gardent documentaire, résumé, magazine
+// numéros de canal sur les décodeurs et l'app CANAL+ (numérotation en vigueur depuis le 6 octobre 2026)
+const NUM={cplus:9,s360:10,foot:11,sport:12,bein1:66,bein2:67,bein3:68,euro1:69,euro2:70,golf:72,pl:250};
+for(let i=1;i<=18;i++)NUM['live'+i]=230+i;for(let i=1;i<=8;i++)NUM['e360_'+i]=251+i;for(let i=4;i<=10;i++)NUM['max'+i]=280+i;
+const nomCh=(id,nom)=>(NUM[id]?`<b class="num" title="Canal ${NUM[id]}">${NUM[id]}</b> `:'')+E(nom);
 let meta=null,P=[],CH={},ordre={};
 const S={sport:'',type:'tout',now:'tout',day:null};
 try{const o=JSON.parse(localStorage.getItem('sport-totale')||'{}');for(const k of['sport','type','now'])if(k in o)S[k]=o[k]}catch(e){}
@@ -156,7 +161,7 @@ function vueNow(){
   $('fnow').innerHTML=opts.map(([k,t,q])=>`<button id="fn-${k}" data-k="${k}" aria-pressed="${S.now===k}">${t} <span class="n">${q}</span></button>`).join('');
   const A=S.now==='tout'?L:L.filter(x=>f(x)===S.now), ouverts=new Set([...document.querySelectorAll('#lnow details[open]')].map(d=>d.closest('.now').dataset.c));
   const plein=new Set([...document.querySelectorAll('#lnow .plein')].map(a=>a.dataset.c));
-  $('lnow').innerHTML=A.map(({c,p})=>`<article class="now${p.k==='direct'?' islive':''}" data-c="${c.id}"><div><div class="ch">${E(c.nom)}</div><div class="tm">${H(p.s)} – ${H(p.e)}</div></div><div><h3>${titre(p)}</h3><p class="sub">${sous(p)}</p><div class="l">${badge(p)}<span class="orig">${origine(p)}</span></div><div class="bar" role="progressbar" aria-label="Avancement" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round((n-p.s)/(p.e-p.s)*100)}"><i style="width:${(n-p.s)/(p.e-p.s)*100}%"></i></div>${plus(p)}</div></article>`).join('')||`<p class="rien">${S.now==='direct'?'Aucun direct en ce moment.':'Rien dans cette catégorie en ce moment.'}</p>`;
+  $('lnow').innerHTML=A.map(({c,p})=>`<article class="now${p.k==='direct'?' islive':''}" data-c="${c.id}"><div><div class="ch">${nomCh(c.id,c.nom)}</div><div class="tm">${H(p.s)} – ${H(p.e)}</div></div><div><h3>${titre(p)}</h3><p class="sub">${sous(p)}</p><div class="l">${badge(p)}<span class="orig">${origine(p)}</span></div><div class="bar" role="progressbar" aria-label="Avancement" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round((n-p.s)/(p.e-p.s)*100)}"><i style="width:${(n-p.s)/(p.e-p.s)*100}%"></i></div>${plus(p)}</div></article>`).join('')||`<p class="rien">${S.now==='direct'?'Aucun direct en ce moment.':'Rien dans cette catégorie en ce moment.'}</p>`;
   document.querySelectorAll('#lnow .now').forEach(a=>{if(plein.has(a.dataset.c))a.classList.add('plein');if(ouverts.has(a.dataset.c)){const d=a.querySelector('details');if(d)d.open=true}});
 }
 

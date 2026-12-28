@@ -22,12 +22,12 @@ CAL = [  # calendriers officiels : date exacte des matchs
 # NFL : calendrier complet de la saison (heures de New York)
 NFL_CSV = RAW+'nflverse/nfldata/master/data/games.csv'
 NFL = dict(z.split(':') for z in "ARI:Arizona Cardinals|ATL:Atlanta Falcons|BAL:Baltimore Ravens|BUF:Buffalo Bills|CAR:Carolina Panthers|CHI:Chicago Bears|CIN:Cincinnati Bengals|CLE:Cleveland Browns|DAL:Dallas Cowboys|DEN:Denver Broncos|DET:Detroit Lions|GB:Green Bay Packers|HOU:Houston Texans|IND:Indianapolis Colts|JAX:Jacksonville Jaguars|KC:Kansas City Chiefs|LA:Los Angeles Rams|LAC:Los Angeles Chargers|LV:Las Vegas Raiders|MIA:Miami Dolphins|MIN:Minnesota Vikings|NE:New England Patriots|NO:New Orleans Saints|NYG:New York Giants|NYJ:New York Jets|PHI:Philadelphia Eagles|PIT:Pittsburgh Steelers|SEA:Seattle Seahawks|SF:San Francisco 49ers|TB:Tampa Bay Buccaneers|TEN:Tennessee Titans|WAS:Washington Commanders".split('|'))
-# ESPN : calendriers publics des autres competitions (facultatif : sans reponse, l'app s'en passe). etiquette -> (adresse, jours passes)
-ESPN_URL = 'https://site.api.espn.com/apis/site/v2/sports/{}/scoreboard?dates={}-{}&limit=1000'
-ESPN = {'nba':('basketball/nba',40),'nhl':('hockey/nhl',40),'fra.coupe':('soccer/fra.coupe_de_france',200),'fra.2':('soccer/fra.2',200),'tur.1':('soccer/tur.1',200),
- 'uefa.cl':('soccer/uefa.champions',200),'uefa.el':('soccer/uefa.europa',200),'uefa.ecl':('soccer/uefa.europa.conf',200),'eng.lc':('soccer/eng.league_cup',200),'eng.2':('soccer/eng.2',200),'ger.2':('soccer/ger.2',200),'ger.cup':('soccer/ger.dfb_pokal',200),
- 'Europe/London':('soccer/eng.1',200),'Europe/Berlin':('soccer/ger.1',200),'Europe/Lisbon':('soccer/por.1',200),
- 'top14':('rugby/270559',200),'rchamp':('rugby/271937',400),'rchal':('rugby/272073',400)}
+# ESPN : calendriers publics des autres competitions (facultatif : sans reponse, l'app s'en passe). etiquette -> (adresse, jours passes a couvrir)
+ESPN_URL = 'https://site.api.espn.com/apis/site/v2/sports/{}/scoreboard?dates={}&limit=500'  # un mois a la fois (AAAAMM) : ESPN refuse les periodes depuis septembre 2026
+ESPN = {'nba':('basketball/nba',20),'nhl':('hockey/nhl',20),'fra.coupe':('soccer/fra.coupe_de_france',45),'fra.2':('soccer/fra.2',45),'tur.1':('soccer/tur.1',45),
+ 'uefa.cl':('soccer/uefa.champions',45),'uefa.el':('soccer/uefa.europa',45),'uefa.ecl':('soccer/uefa.europa.conf',45),'eng.lc':('soccer/eng.league_cup',45),'eng.2':('soccer/eng.2',45),'ger.2':('soccer/ger.2',45),'ger.cup':('soccer/ger.dfb_pokal',45),
+ 'Europe/London':('soccer/eng.1',45),'Europe/Berlin':('soccer/ger.1',45),'Europe/Lisbon':('soccer/por.1',45),
+ 'top14':('rugby/270559',45),'rchamp':('rugby/271937',45),'rchal':('rugby/272073',45)}
 
 # ---------- chaines ----------
 # ordre de la numerotation CANAL+ : 9-12, 66-72, 231-248 (Live), 250, 252-259 (Eurosport 360), 284-290 (beIN MAX)
@@ -353,16 +353,28 @@ def calendrier(now,cache):
             out.append((NFL.get(m['home_team'],m['home_team']),NFL.get(m['away_team'],m['away_team']),d,bool(m['home_score']),'nfl',True))
         lus.append('nfl')
     except Exception as e: print('calendrier indisponible nfl',repr(e)[:80],file=sys.stderr)
+    echecs=0
     for lig,(chemin,passe) in ESPN.items():
-        try:
-            u=ESPN_URL.format(chemin,(now-D.timedelta(days=passe)).strftime('%Y%m%d'),(now+D.timedelta(days=10)).strftime('%Y%m%d')); n=0
-            for ev in json.loads(lire_url(u,'cal_espn_'+lig.replace('/','_')+'.json')).get('events',[]):
-                st=((ev.get('status') or {}).get('type') or {}); q={c.get('homeAway'):c.get('team') or {} for c in ((ev.get('competitions') or [{}])[0].get('competitors') or [])}
-                if st.get('name') in('STATUS_POSTPONED','STATUS_CANCELED','STATUS_ABANDONED') or not('home' in q and 'away' in q): continue
-                d=D.datetime.fromisoformat(ev['date'].replace('Z','+00:00')).astimezone(UTC)
-                out.append((q['home'].get('displayName',''),q['away'].get('displayName',''),d,bool(st.get('completed')),lig,True)); n+=1
-            if n: lus.append(lig)
-        except Exception as e: print('calendrier indisponible espn',lig,repr(e)[:60],file=sys.stderr)
+        if echecs>=4: print('ESPN ne repond pas, arret des demandes',file=sys.stderr); break
+        d=(now-D.timedelta(days=passe)).date().replace(day=1); fin=(now+D.timedelta(days=9)).date(); mois=[]
+        while d<=fin: mois.append(d.strftime('%Y%m')); d=(d+D.timedelta(days=32)).replace(day=1)
+        n=0; err=None
+        for mm in mois:
+            try: evs=json.loads(lire_url(ESPN_URL.format(chemin,mm),'cal_espn_'+lig.replace('/','_')+'_'+mm+'.json')).get('events') or []
+            except Exception as e:
+                err=repr(e)[:60]
+                try: err+=' '+e.read(120).decode('utf8','ignore')
+                except Exception: pass
+                continue
+            for ev in evs:
+                try:
+                    st=((ev.get('status') or {}).get('type') or {}); q={c.get('homeAway'):c.get('team') or {} for c in ((ev.get('competitions') or [{}])[0].get('competitors') or [])}
+                    if st.get('name') in('STATUS_POSTPONED','STATUS_CANCELED','STATUS_ABANDONED') or not('home' in q and 'away' in q): continue
+                    out.append((q['home'].get('displayName',''),q['away'].get('displayName',''),D.datetime.fromisoformat(ev['date'].replace('Z','+00:00')).astimezone(UTC),bool(st.get('completed')),lig,True)); n+=1
+                except Exception: continue
+        if n: lus.append(f'{lig} {n}'); echecs=0
+        elif err: echecs+=1
+        if err: print('calendrier incomplet espn',lig,err,file=sys.stderr)
     print('calendriers lus :',', '.join(lus) or 'aucun','|',len(out),'matchs',file=sys.stderr)
     return out
 def ligue(p):
