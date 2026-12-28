@@ -103,7 +103,7 @@ SP=[('Football américain',r'football americain|\bnfl\b|ncaa football|super bowl
  ('Tennis',r'tennis|\batp\b|\bwta\b|roland garros|wimbledon|united cup|court central|open d australie|effet retro|padel'),
  ('Golf',r'golf|\bpga\b|\bwtgl\b|\btgl\b|ryder|golfeur|rsm classic|ares x'),('Motonautisme',r'motonautisme|aquabike'),('Formule 1',r'\bf1\b|formula one|formule 1|lundi grand prix|antonelli|hadjar'),('Moto',r'moto ?gp|\bmoto\b|superbike|supercross|motocross|essais de presaison'),
  ('Sports auto',r'endurance auto|rallye?|\bwrc\b|24 heures|tourisme auto|indycar|\bnascar\b|sports mecaniques'),
- ('Cyclisme',r'cyclis|cyclo cross|tour de france|\bvtt\b|\buci\b|pogacar|darkfest|paris roubaix'),('Ski alpin',r'ski alpin'),('Biathlon',r'biathlon'),('Saut à ski',r'saut a ski'),('Ski de fond',r'ski de fond'),
+ ('Cyclisme',r'cyclis|cyclo cross|tour de france|\bvtt\b|\buci\b|pogacar|darkfest|paris roubaix'),('Ski alpin',r'ski alpin|\b(descente|slalom|super g)\b.*\bfis\b'),('Biathlon',r'biathlon|\bibu\b'),('Saut à ski',r'saut a ski|\bhs ?\d{2,3}\b.*\bfis\b|4 tremplins'),('Ski de fond',r'ski de fond|skiathlon'),
  ('Sports d\'hiver',r'combine nordique|snowboard|ski freestyle|\bluge\b|sports d hiver|patinage|ski cross|bobsleigh'),('Snooker',r'snooker'),('Voile',r'voile|sail ?gp|\bares\b|vendee globe|route du rhum|transat|raid des alizees'),
  ('Équitation',r'equitation|global champions|\bchi de\b|equestre'),('Athlétisme et trail',r'athletisme|trail|marathon|gr20|triathlon|\bt100\b'),('Sports de combat',r'boxe|\bmma\b|\bufc\b|judo|escrime|kick|\bcatch\b|le coach|arts martiaux'),
  ('Football',r'foot(?!ball americain)|premier league|ligue des champions|ligue europa|ligue conference|ligue 2|bundesliga|super lig|coupe de (la )?(france|ligue)|coupe du monde de la fifa|coupe intercontinentale|championnat du portugal|efl|this is paris|made in england|giroud|ronaldo|olise|histoires? de (premier league|champions)|match of ze|boulleau|europe arena|city a travers|terrains d espoirs|coupe d allemagne|\bcan 20|multiligue|soccer|replay coupe du monde|grand zap coupe')]
@@ -147,7 +147,7 @@ COMPEN={'Portuguese Primeira Liga':'Championnat du Portugal','French Ligue 2':'L
  'Turkish Super Lig':'Süper Lig','English Carabao Cup':'Coupe de la Ligue anglaise','English League Championship':'EFL Championship','German Cup':"Coupe d'Allemagne"}
 IDLE=rx(r"^(a venir|à venir|termin[ée]|programme (à venir|a venir|termin)|vivez en direct les|fin des programmes|beIN SPORTS, le plus grand|no match|end of programs|[àa] bient[ôo]t sur)")
 DOC=rx(r"\bdoc\b|documentaire|odyss[ée]e|int[ée]rieur sport|le match qui a chang|anatomy of|racing on the edge|hall of fame|power of sports|unlock the power|endurance uncovered|diggers|serving sunshine|duh jedrenja|when the game speaks|afrique du sud : le rugby|pourquoi moi|passion sous pression|au-del[àa] des sommets|gardien ou rien|le graal|raid des aliz|beunited|bein story|les matchs de ma vie|terrains d'espoirs|XXI, le sport|entretien |portrait|a beautiful obsession|histoires? de (premier|champions)")
-PROMO=rx(r"\bsur (canal ?\+|bein|eurosport|golf ?\+)")  # "La Premier League sur Canal+" : habillage, pas un match
+PROMO=rx(r"^(?!.*se passe).*\bsur (canal ?\+|bein|eurosport|golf ?\+)")  # "La Premier League sur Canal+" : habillage, pas un match
 RES=rx(r"^sommaire|: divers\b|r[ée]sum[ée]|temps forts|meilleurs moments|best of|\bzap\b|retour sur|r[ée]tro\b|on board|[çc]a s'est pass[ée]|l'ann[ée]e .*20\d\d|replay coupe|le meilleur de|sport ?50|grand zap|condens[ée]")
 MAG=rx(r"magazine|\bmag\b|mag\. |emission|[ée]mission|\bjt\b|avant-match|apr[èe]s-match|d[ée]brief|\bextra\b|canal (rugby club|sports quiz|rugby manager)|salon vip|a point|court central|made in england|this is paris|rugby pack|europe arena|le coach|jour de coupe|[çc]a se passe|sports show|cycling show|uci gala|tous en jeu|snl nfl|fractionn|trail 360|24h de boulleau|lundi grand prix|formula one, le mag|la clinique|inspecteur|jour de gloire|au micro")
 COMP=rx(r"premier league|top 14|pro d2|champions cup|challenge cup|ligue des champions|ligue europa|ligue conf|bundesliga|ligue 2|s[üu]per lig|coupe d|championnat d|\bnba\b|\bnfl\b|\bnhl\b|\bncaa\b|euroligue|volstar|starligue|euro f|euro m|united cup|\batp|\bwta|open |masters|pga|dp world|grand prix|\bgp\b|efl|coupe intercont|jeux olymp|tournoi|wtgl|\btgl\b|qualifications|chi de|world tour|\bligue\b")
@@ -208,6 +208,7 @@ def genre(p):
         if MULTI.search(p['t']) or (p['eq'] and COMP.search(z)) : return 'match'
         if re.search(r"doc\. sport|sport|f1|top 14|premier league|ligue des champions|rugby club|moto ?gp",z,re.I) and not re.search(r'film|s[ée]rie|t[ée]l[ée]film',p['x'],re.I): pass
         else: return 'hors'
+    if p['c'].startswith('euro') and re.match(r"^[A-Z][\w'’-]+ [A-Z][\w'’-]+ - [A-Z][\w'’-]+ [A-Z][\w'’-]+$",p['t']): return 'match'
     if MULTI.search(p['t']): return 'match'
     if RES.search(z): return 'resume'
     if DOC.search(z) or 'Documentaire' in p['cat']: return 'doc'
@@ -241,18 +242,23 @@ def dateemission(p):
 
 NATIONS={k:v for k,v in ALIAS.items() if v.split()[0] in 'germany usa south england croatia belgium egypt ivory ecuador spain netherlands morocco argentina austria cape norway brazil japan mexico bosnia czech switzerland scotland turkey australia sweden tunisia new saudi algeria jordan uzbekistan colombia dr haiti iraq peru italy poland senegal curacao ghana'.split()}
 NATIONS.update({n:n for n in ('france','portugal','canada','uruguay','paraguay','iran','qatar','panama')})
+PEUPLES={'portug':'portugal','colombi':'colombia','espagn':'spain','roja':'spain','argentin':'argentina','norv':'norway','bresil':'brazil','belg':'belgium','diables rouges':'belgium','croat':'croatia','maroc':'morocco','suisse':'switzerland','algeri':'algeria','autrich':'austria','japon':'japan','senegal':'senegal','irak':'iraq','three lions':'england','anglais':'england','angleterre':'england','ghan':'ghana','egypt':'egypt','urugua':'uruguay','equator':'ecuador','mexi':'mexico','ecoss':'scotland','bleus':'france','equipe de france':'france','republique democratique du congo':'dr congo','usa':'usa','etats unis':'usa','australi':'australia','iran':'iran','paragua':'paraguay','suedois':'sweden','suede':'sweden','turc':'turkey','turquie':'turkey','tunisi':'tunisia','qatar':'qatar','panam':'panama','haiti':'haiti'}
+FR={'germany':'Allemagne','usa':'États-Unis','south africa':'Afrique du Sud','england':'Angleterre','croatia':'Croatie','belgium':'Belgique','egypt':'Égypte','ivory coast':"Côte d'Ivoire",'ecuador':'Équateur','spain':'Espagne','netherlands':'Pays-Bas','morocco':'Maroc','argentina':'Argentine','austria':'Autriche','cape verde':'Cap-Vert','norway':'Norvège','brazil':'Brésil','japan':'Japon','mexico':'Mexique','south korea':'Corée du Sud','switzerland':'Suisse','scotland':'Écosse','turkey':'Turquie','australia':'Australie','sweden':'Suède','tunisia':'Tunisie','algeria':'Algérie','colombia':'Colombie','dr congo':'RD Congo','haiti':'Haïti','iraq':'Irak','senegal':'Sénégal','ghana':'Ghana'}
 def deviner(p,h,cal):
     """titre sans affiche : retrouve le match grace a la description"""
     if p['eq'] or not p['d'] or p['src'] not in('bein','france') or (p['b']-p['a'])<D.timedelta(minutes=75): return
     z=' '+norm(p['d'])+' '; tz=norm(p['t']+' '+p['x'])
     if 'coupe du monde' in tz and p['sp']=='Football':
         n=[k for k in NATIONS if f' {k} ' in z]; n=sorted({NATIONS[k]:k for k in n}.values(),key=lambda k:z.index(f' {k} '))
+        n+=[v for q,v in PEUPLES.items() if re.search(r'\b'+q,z)]
         r=[m for m in cal if m[4]=='wc' and any(meme(m[0],k) for k in n) and any(meme(m[1],k) for k in n)]
         if len(r)==1:
             inv={norm(v):k for k,v in NATIONS.items()}; g=lambda q:next((k for k in n if meme(q,k)),q).title().replace('Algerie','Algérie').replace('Bresil','Brésil').replace('Cote','Côte').replace('Curacao','Curaçao').replace('Ecosse','Écosse').replace('Egypte','Égypte').replace('Senegal','Sénégal').replace('Norvege','Norvège').replace('Coree','Corée').replace('Suede','Suède').replace('Haiti','Haïti').replace('Ouzbekistan','Ouzbékistan').replace('Nouvelle Zelande','Nouvelle-Zélande').replace(' D ',' d\'').replace(' Du ',' du ')
-            p['eq']=[g(r[0][0]),g(r[0][1])]
+            p['eq']=[FR.get(norm(q)) or g(q) for q in r[0][:2]]
     else:
         c=[r for r in h.m if r[0]==p['sp'] and p['a']-D.datetime.fromisoformat(r[3])<D.timedelta(days=21) and D.datetime.fromisoformat(r[3])<=p['a'] and all((f' {norm(q)} ' in z) for q in r[1:3])]
+        if not c and not re.search(r'\b(nba|nfl|nhl|ncaa)\b',tz):  # nom partiel (« Olimpia », « ASVEL ») : une seule affiche recente doit correspondre
+            w=set(z.split()); c=[r for r in h.m if r[0]==p['sp'] and D.timedelta(0)<=p['a']-D.datetime.fromisoformat(r[3])<D.timedelta(days=21) and all(eq(q)&w for q in r[1:3])]
         if len(c)==1: p['eq']=list(c[0][1:3])
     if p['eq']: p['x']=p['comp'] or re.sub(r'^[^:]+: ','',p['t']); p['cat']+=' '+p['t']; p['t']=' / '.join(p['eq'])
 
@@ -407,6 +413,58 @@ def fusion(sources):
                 elif all(p['b']<=a or p['a']>=b for a,b in deja): par[c].append(p)
     return [p for l in par.values() for p in l]
 
+# ---------- presentation : titre = l'evenement ; ligne du dessous = sport, competition, phase ----------
+DISC={norm(x) for x in 'football|foot|rugby|basket-ball|basket|handball|volley-ball|volley|tennis|golf|golf+|hockey sur glace|football américain|formule 1|moto gp|moto|snooker|cyclisme|cyclo-cross|vtt|ski alpin|ski de fond|ski freestyle|saut à ski|combiné nordique|biathlon|snowboard|luge|patinage artistique|sports d\'hiver|équitation|voile|triathlon|athlétisme|trail|marathon|boxe|escrime|tir|haltérophilie|motonautisme|aquabike|endurance auto|tourisme auto|rallye|rallye-raid|automobilisme|natation|judo|multisports|ski|sport|divers|magazine|padel|squash|bobsleigh|skeleton|curling|omnisports'.split('|')}
+CPT=re.compile(r"^(coupe du monde(?: féminine| masculine)?(?: fis| uci| ibu)?|tournée des 4 tremplins|superprestige|x2o badkamers trofee|hg cross|trophée(?= [A-Z])|coupe d'europe|championnats? du monde|championnats? d'europe|grand prix|grand chelem|pga tour|global champions league|ligue des champions d'europe|t100[^:,-]*|pto tour)(?=$|[\s,:–|-])(.*)$",re.I)
+def maj1(t): return t if t.startswith('beIN') else t[:1].upper()+t[1:]
+EQUIPE={'Football','Rugby','Basket','Handball','Volley','Hockey sur glace','Football américain'}
+def epreuve(t):
+    """Gosau (F) : slalom géant, manche 2 / Gosau | Slalom géant (F), 2e manche -> Gosau : slalom géant, manche 2 (F)"""
+    t=re.sub(r'\s*\|\s*',' : ',t); t=re.sub(r'\b(\d)(?:re|er|e|ère) manche\b',r'manche \1',t,flags=re.I)
+    m=re.search(r'\s*\((H|F|H/F|F/H)\)',t)
+    if m: t=t[:m.start()]+t[m.end():]
+    t=re.sub(r'\s*[,:-]?\s*\bmanche (\d)',r', manche \1',t); t=re.sub(r'\s+([,:])',lambda z:(' ' if z[1]==':' else '')+z[1],t)
+    t=re.sub(r' : (Slalom|Descente|Super|Sprint|Relais|Poursuite|Individuel|Course|Finale|Demi|Quart|Départ|Qualif)',lambda z:' : '+z[1].lower(),t)
+    t=re.sub(r'\s+',' ',t).strip(' ,:-–')
+    return t+(f' ({m[1]})' if m else '')
+def presenter(p,g):
+    t,x,sup=p['t'],p['x'],[]
+    x=re.sub(r"\b[EÉ]mission du \d.*$|^(Doc|Mag)\.\s.*$",'',x,flags=re.I).strip(' ·')
+    if p.get('seul') and not p['eq'] and g=='match' and p['sp'] in EQUIPE: return 'Affiche non précisée',p['comp']
+    t=re.sub(r' vs\.? ',' / ',t) if p['eq'] else t
+    if p['eq'] and ' / ' in t:
+        a=t.split(' / ')[0]
+        if ' : ' in a: z=a.rsplit(' : ',1)[0]; sup.append(z.strip()); t=t[len(z)+3:]
+        elif ' - ' in a: sup.append(a.rsplit(' - ',1)[0]); t=t[len(a.rsplit(' - ',1)[0])+3:]
+    elif g!='hors':
+        m=re.match(r'^([^:|]{2,24}?)\s*(?: : | - | \| )(.+)$',t)
+        if m and norm(m[1]) in DISC:
+            t=m[2]
+            if norm(m[1]) not in('magazine','divers','sport','ski',norm(p['sp'])) : sup.append(m[1])
+            if norm(t)=='divers' and x: t,x=x,''
+        m=CPT.match(t)
+        if m and g=='match':
+            reste=re.sub(r'^[\s,:–|-]*(?:à |aux |au |de )?','',m[2])
+            sup.append(maj1(m[1])); t=reste or ''
+        if g=='match':
+            m=re.match(r"^(.*?)\s*:\s*((?:demi-|quarts de )?finales?|tour \d)\s*[,:]\s*(.+? (?:-|v) .+)$",t)  # tournoi : finale : joueur - joueur
+            if m: sup+= [m[1],m[2]]; t=re.sub(r' (-|v) ',' / ',m[3],count=1)
+            elif re.match(r"^[A-Z][\w'’-]+ [A-Z][\w'’-]+ - [A-Z][\w'’-]+ [A-Z][\w'’-]+$",t): t=t.replace(' - ',' / ')
+            else: t=epreuve(t)
+        if not t: t=sup.pop() if sup else p['t']
+        t=re.sub(r'\s*\|\s*',' : ',t)
+    m=re.match(r'^(.{2,25}?) - (.+ / .+)$',t)
+    if m: sup.append(m[1]); t=m[2]
+    vu={norm(p['sp']),norm(t)}|({'ski'} if 'ski' in norm(p['sp']) else set()); out=[]
+    parts=[re.sub(r'^((?:coupe|championnats?) du monde) (?:FIS|UCI|IBU)$',r'\1',re.sub(r'^w?tgl$',lambda k:k[0].upper(),z.strip(' .'),flags=re.I),flags=re.I) for z in sup+re.split(r'\s+·\s+|\.\s+(?!\d{4})|\.$',x)]
+    parts.sort(key=lambda z:bool(re.match(r'(\d|finale|demi|quart|huiti|barrage|groupe|tour principal|saison r|match)',norm(z))))  # la competition avant la phase
+    for z in parts:
+        n=norm(z)
+        if not n or n in vu or n in DISC-{norm(q) for q in sup}: continue
+        if any(n==norm(o) or (n in norm(o)) for o in out): continue
+        vu.add(n); out.append(maj1(z) if not out else z)
+    return maj1(t),' · '.join(out)
+
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument('--hist'); ap.add_argument('--out',default='.'); ap.add_argument('--cache'); ap.add_argument('--now'); ap.add_argument('--sans-resume',action='store_true',help='ne pas republier les textes de presentation'); A=ap.parse_args()
     now=D.datetime.fromisoformat(A.now) if A.now else D.datetime.now(UTC)
@@ -426,9 +484,9 @@ def main():
         if g=='hors' or k=='inconnu': continue  # seuls le sport et les statuts assez surs sont publies
         r=dict(c=p['c'],s=int(p['a'].timestamp()//60),e=int(p['b'].timestamp()//60),g=g)
         if g!='attente':
-            r['t']=p['comp'] if p.get('seul') and not p['eq'] else p['t']
+            r['t'],px=presenter(p,g)
             if g=='match' and p.get('seul') and not p['eq']: r['v']=1
-            if p['x']: r['x']=p['x'][:140]
+            if px: r['x']=px[:140]
             if g!='hors': r['sp']=p['sp']
             if p['d'] and g!='hors' and not A.sans_resume: r['d']=p['d'][:220]+('…' if len(p['d'])>220 else '')
             if k: r['k']=k
