@@ -76,7 +76,7 @@ nav{position:fixed;inset:auto 0 0;z-index:5;background:#0c0c0c;gap:0;padding-bot
 nav a,nav a[aria-current]{flex:1;display:grid;place-items:center;min-height:60px;padding:6px;border-radius:0;background:none;color:#c9c9c9;font-size:17px;border-top:4px solid transparent}
 nav a[aria-current]{color:#fff;border-top-color:#ff4d5e}
 main{padding-block:12px 28px}
-.chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:2px 16px;scrollbar-width:none}.chips::-webkit-scrollbar,.days::-webkit-scrollbar{display:none}.chips button{flex:none;min-height:46px}
+.chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:2px 16px;scrollbar-width:none}.chips::-webkit-scrollbar,.days::-webkit-scrollbar{display:none}.chips{gap:6px}.chips button{flex:1 0 auto;min-height:46px;padding:8px;font-size:15px}
 .days{position:sticky;top:0;z-index:4;background:var(--bg);margin:0 -16px 8px;padding:8px 16px;scrollbar-width:none;border-bottom:1px solid var(--line)}.days button{min-width:70px;min-height:54px}
 
 .now{padding:14px 0 8px}.now h3,.ev h3{font-size:20px}
@@ -98,14 +98,15 @@ main{padding-block:12px 28px}
 const $=i=>document.getElementById(i), TZ='Europe/Paris', E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const F=o=>new Intl.DateTimeFormat('fr-FR',{timeZone:TZ,...o}), fh=F({hour:'2-digit',minute:'2-digit'}), fk=new Intl.DateTimeFormat('en-CA',{timeZone:TZ}), fj=F({weekday:'short'}), fd=F({day:'numeric',month:'short'}), fl=F({day:'numeric',month:'long',year:'numeric'}), fm=F({weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
 const H=m=>fh.format(m*6e4), K=m=>fk.format(m*6e4), N=()=>Date.now()/6e4, nz=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const TYPES=[['direct','Directs'],['redif','Rediffusions'],['resume','Résumés'],['doc','Documentaires'],['mag','Magazines']];
+const TYPES=[['direct','Directs'],['redif','Rediffusions'],['autre','Autres']]; // filtres ; les étiquettes gardent documentaire, résumé, magazine
 let meta=null,P=[],CH={},ordre={};
 const S={sport:'',type:'tout',now:'tout',day:null};
 try{const o=JSON.parse(localStorage.getItem('sport-totale')||'{}');for(const k of['sport','type','now'])if(k in o)S[k]=o[k]}catch(e){}
+for(const k of['type','now'])if(['resume','doc','mag'].includes(S[k]))S[k]='autre'; // anciens choix enregistrés
 const save=()=>{try{const{sport,type,now}=S;localStorage.setItem('sport-totale',JSON.stringify({sport,type,now}))}catch(e){}};
 
 // famille d'un programme pour les filtres
-const fam=p=>p.g==='match'?p.k:p.g;
+const fam=p=>p.g==='match'?p.k:'autre';
 const jour=o=>{const d=Date.parse(o+'T12:00:00Z');return o===K(N())?"aujourd'hui":o===K(N()-1440)?'hier':fl.format(d)};
 function badge(p){
   if(p.g==='match'){
