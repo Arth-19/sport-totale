@@ -2,7 +2,7 @@
 """Mise a jour du guide sport CANAL+ La Totale.
 usage: maj.py [--hist historique.json] [--out DOSSIER] [--cache DOSSIER]
 Lit des guides TV XMLTV publics, classe chaque programme et ecrit guide.json + historique.json."""
-import argparse, collections, datetime as D, gzip, io, json, os, re, sys, unicodedata, urllib.request
+import argparse, collections, csv, datetime as D, gzip, io, json, os, re, sys, unicodedata, urllib.request
 import xml.etree.ElementTree as ET
 from zoneinfo import ZoneInfo
 PARIS = ZoneInfo('Europe/Paris'); UTC = D.timezone.utc
@@ -18,6 +18,16 @@ OF = RAW+'openfootball/'
 CAL = [  # calendriers officiels : date exacte des matchs
  (OF+'football.json/master/{s}/en.1.json','Europe/London'), (OF+'football.json/master/{s}/de.1.json','Europe/Berlin'),
  (OF+'football.json/master/{s}/pt.1.json','Europe/Lisbon'), (OF+'worldcup.json/master/2026/worldcup.json',None)]
+
+# NFL : calendrier complet de la saison (heures de New York)
+NFL_CSV = RAW+'nflverse/nfldata/master/data/games.csv'
+NFL = dict(z.split(':') for z in "ARI:Arizona Cardinals|ATL:Atlanta Falcons|BAL:Baltimore Ravens|BUF:Buffalo Bills|CAR:Carolina Panthers|CHI:Chicago Bears|CIN:Cincinnati Bengals|CLE:Cleveland Browns|DAL:Dallas Cowboys|DEN:Denver Broncos|DET:Detroit Lions|GB:Green Bay Packers|HOU:Houston Texans|IND:Indianapolis Colts|JAX:Jacksonville Jaguars|KC:Kansas City Chiefs|LA:Los Angeles Rams|LAC:Los Angeles Chargers|LV:Las Vegas Raiders|MIA:Miami Dolphins|MIN:Minnesota Vikings|NE:New England Patriots|NO:New Orleans Saints|NYG:New York Giants|NYJ:New York Jets|PHI:Philadelphia Eagles|PIT:Pittsburgh Steelers|SEA:Seattle Seahawks|SF:San Francisco 49ers|TB:Tampa Bay Buccaneers|TEN:Tennessee Titans|WAS:Washington Commanders".split('|'))
+# ESPN : calendriers publics des autres competitions (facultatif : sans reponse, l'app s'en passe). etiquette -> (adresse, jours passes)
+ESPN_URL = 'https://site.api.espn.com/apis/site/v2/sports/{}/scoreboard?dates={}-{}&limit=1000'
+ESPN = {'nba':('basketball/nba',40),'nhl':('hockey/nhl',40),'fra.coupe':('soccer/fra.coupe_de_france',200),'fra.2':('soccer/fra.2',200),'tur.1':('soccer/tur.1',200),
+ 'uefa.cl':('soccer/uefa.champions',200),'uefa.el':('soccer/uefa.europa',200),'uefa.ecl':('soccer/uefa.europa.conf',200),'eng.lc':('soccer/eng.league_cup',200),'eng.2':('soccer/eng.2',200),'ger.2':('soccer/ger.2',200),'ger.cup':('soccer/ger.dfb_pokal',200),
+ 'Europe/London':('soccer/eng.1',200),'Europe/Berlin':('soccer/ger.1',200),'Europe/Lisbon':('soccer/por.1',200),
+ 'top14':('rugby/270559',200),'rchamp':('rugby/271937',400),'rchal':('rugby/272073',400)}
 
 # ---------- chaines ----------
 # ordre de la numerotation CANAL+ : 9-12, 66-72, 231-248 (Live), 250, 252-259 (Eurosport 360), 284-290 (beIN MAX)
@@ -122,7 +132,7 @@ ALIAS={'allemagne':'germany','etats unis':'usa','afrique du sud':'south africa',
  'coree du sud':'south korea','tchequie':'czech republic','republique tcheque':'czech republic','suisse':'switzerland','ecosse':'scotland','turquie':'turkey','australie':'australia','suede':'sweden','tunisie':'tunisia','nouvelle zelande':'new zealand','arabie saoudite':'saudi arabia',
  'algerie':'algeria','jordanie':'jordan','ouzbekistan':'uzbekistan','colombie':'colombia','rd congo':'dr congo','haiti':'haiti','irak':'iraq','perou':'peru','italie':'italy','pologne':'poland','senegal':'senegal','curacao':'curacao','ghana':'ghana','coree':'south korea',
  'fribourg':'freiburg','cologne':'koln','mayence':'mainz','breme':'bremen','werder breme':'werder bremen','francfort':'frankfurt','eintracht francfort':'eintracht frankfurt','augsbourg':'augsburg','hambourg':'hamburger','bayern munich':'bayern munchen','monchengladbach':'monchengladbach',
- 'benfica lisbonne':'benfica','sporting club portugal':'sporting','sporting clube de portugal':'sporting','sl benfica':'benfica','sporting braga':'braga','paris sg':'paris saint germain','leverkusen':'leverkusen','wolverhampton':'wolverhampton'}
+ 'barcelone':'barcelona','fc barcelone':'barcelona','bruges':'club brugge','naples':'napoli','seville':'sevilla','marseille':'marseille','stade toulousain':'toulouse','benfica lisbonne':'benfica','sporting club portugal':'sporting','sporting clube de portugal':'sporting','sl benfica':'benfica','sporting braga':'braga','paris sg':'paris saint germain','leverkusen':'leverkusen','wolverhampton':'wolverhampton'}
 STOP=set('fc afc cf sc ac as asm rc sl cd c d ud us ss ssc vfl vfb tsg sv spvgg club the de of la le les stade olympique united city town hotspur real racing sporting 1 04 05 07 09 93 91 63 clube football foot south north'.split())
 def eq(n):
     n=norm(n); n=ALIAS.get(n,n)
@@ -136,6 +146,10 @@ def meme(a,b):
     if ('saint germain' in ALIAS.get(a0,a0)) != ('saint germain' in ALIAS.get(b0,b0)) and 'paris' in a0 and 'paris' in b0: return False
     x,y=eq(a),eq(b); i=x&y
     return bool(i) and (x<=y or y<=x or len(i)>1)
+def surnom(a,b):
+    """equipes US : seul le surnom compte (New York Jets n'est pas New York Giants)"""
+    a,b=(norm(a).split() or ['?'])[-1],(norm(b).split() or ['!'])[-1]
+    return a==b or (min(len(a),len(b))>=5 and (a.startswith(b) or b.startswith(a)))
 def equipes(s):
     s=re.sub(r'^.*?journ[ée]e\s*:\s*|^.*?finale\s*:\s*','',s)
     for sep in (r' / ',r' vs\.? '):
@@ -246,7 +260,17 @@ PEUPLES={'portug':'portugal','colombi':'colombia','espagn':'spain','roja':'spain
 FR={'germany':'Allemagne','usa':'États-Unis','south africa':'Afrique du Sud','england':'Angleterre','croatia':'Croatie','belgium':'Belgique','egypt':'Égypte','ivory coast':"Côte d'Ivoire",'ecuador':'Équateur','spain':'Espagne','netherlands':'Pays-Bas','morocco':'Maroc','argentina':'Argentine','austria':'Autriche','cape verde':'Cap-Vert','norway':'Norvège','brazil':'Brésil','japan':'Japon','mexico':'Mexique','south korea':'Corée du Sud','switzerland':'Suisse','scotland':'Écosse','turkey':'Turquie','australia':'Australie','sweden':'Suède','tunisia':'Tunisie','algeria':'Algérie','colombia':'Colombie','dr congo':'RD Congo','haiti':'Haïti','iraq':'Irak','senegal':'Sénégal','ghana':'Ghana'}
 def deviner(p,h,cal):
     """titre sans affiche : retrouve le match grace a la description"""
-    if p['eq'] or not p['d'] or p['src'] not in('bein','france') or (p['b']-p['a'])<D.timedelta(minutes=75): return
+    if p['eq'] or p['src'] not in('bein','france') or (p['b']-p['a'])<D.timedelta(minutes=75): return
+    lig=ligue(p)
+    if lig in('nfl','nba','nhl'):
+        w=set(norm(p['d']).split()); nom=lambda q:norm(q).split()[-1]
+        c=[m for m in cal if m[4]==lig and D.timedelta(days=-1)<p['a']-m[2]<D.timedelta(days=12) and nom(m[0]) in w and nom(m[1]) in w]
+        if not c:  # un seul match de la ligue commence a cette heure : c'est lui
+            c=[m for m in cal if m[4]==lig and -5<=(m[2]-p['a']).total_seconds()/60<=35]
+        if len({(m[0],m[1]) for m in c})==1:
+            p['eq']=list(c[0][:2]); p['x']=p['comp'] or re.sub(r'^[^:]+: ','',p['t']); p['cat']+=' '+p['t']; p['t']=' / '.join(p['eq'])
+        return
+    if not p['d']: return
     z=' '+norm(p['d'])+' '; tz=norm(p['t']+' '+p['x'])
     if 'coupe du monde' in tz and p['sp']=='Football':
         n=[k for k in NATIONS if f' {k} ' in z]; n=sorted({NATIONS[k]:k for k in n}.values(),key=lambda k:z.index(f' {k} '))
@@ -279,7 +303,7 @@ class Hist:
             d=D.datetime.fromisoformat(r[3])
             if d>p['a'] or (us and p['a']-d>D.timedelta(days=9)): continue
             e=p['eq']
-            if (meme(r[1],e[0]) and meme(r[2],e[1])) or (us and meme(r[1],e[1]) and meme(r[2],e[0])):
+            if ((surnom(r[1],e[0]) and surnom(r[2],e[1])) or (surnom(r[1],e[1]) and surnom(r[2],e[0]))) if us else (meme(r[1],e[0]) and meme(r[2],e[1])):
                 if best is None or d<best[0]: best=(d,r)
         return best and best[1]
     def ajoute(s,p,g,direct):
@@ -314,17 +338,54 @@ def calendrier(now,cache):
                 if z:
                     d=d.replace(hour=int(z[1]),minute=int(z[2]),tzinfo=ZoneInfo(tz) if tz else D.timezone(D.timedelta(hours=int(z[3] or 0))))
                     nt=lambda q: q if isinstance(q,str) else q.get('name','')
-                    out.append((nt(m['team1']),nt(m['team2']),d.astimezone(UTC),bool(m.get('score')),'wc' if tz is None else tz))
+                    out.append((nt(m['team1']),nt(m['team2']),d.astimezone(UTC),bool(m.get('score')),'wc' if tz is None else tz,False))
             ok+=1
         except Exception as e: print('calendrier indisponible',u,repr(e)[:80],file=sys.stderr)
+    def lire_url(u,nom):
+        f=cache and os.path.join(cache,nom)
+        if f and os.path.exists(f): return open(f,'rb').read()
+        return urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'guide-sport-perso/1.0'}),timeout=40).read()
+    lus=[]
+    try:
+        for m in csv.DictReader(io.StringIO(lire_url(NFL_CSV,'cal_nfl.csv').decode('utf8'))):
+            if m['season']!=str(y) or not m['gametime']: continue
+            d=D.datetime.fromisoformat(m['gameday']+'T'+m['gametime']).replace(tzinfo=ZoneInfo('America/New_York')).astimezone(UTC)
+            out.append((NFL.get(m['home_team'],m['home_team']),NFL.get(m['away_team'],m['away_team']),d,bool(m['home_score']),'nfl',True))
+        lus.append('nfl')
+    except Exception as e: print('calendrier indisponible nfl',repr(e)[:80],file=sys.stderr)
+    for lig,(chemin,passe) in ESPN.items():
+        try:
+            u=ESPN_URL.format(chemin,(now-D.timedelta(days=passe)).strftime('%Y%m%d'),(now+D.timedelta(days=10)).strftime('%Y%m%d')); n=0
+            for ev in json.loads(lire_url(u,'cal_espn_'+lig.replace('/','_')+'.json')).get('events',[]):
+                st=((ev.get('status') or {}).get('type') or {}); q={c.get('homeAway'):c.get('team') or {} for c in ((ev.get('competitions') or [{}])[0].get('competitors') or [])}
+                if st.get('name') in('STATUS_POSTPONED','STATUS_CANCELED','STATUS_ABANDONED') or not('home' in q and 'away' in q): continue
+                d=D.datetime.fromisoformat(ev['date'].replace('Z','+00:00')).astimezone(UTC)
+                out.append((q['home'].get('displayName',''),q['away'].get('displayName',''),d,bool(st.get('completed')),lig,True)); n+=1
+            if n: lus.append(lig)
+        except Exception as e: print('calendrier indisponible espn',lig,repr(e)[:60],file=sys.stderr)
+    print('calendriers lus :',', '.join(lus) or 'aucun','|',len(out),'matchs',file=sys.stderr)
     return out
+def ligue(p):
+    z=norm(p['t']+' '+p['x']+' '+p['comp']+' '+p['cat']); s=p['sp']
+    if s=='Football américain': return 'nfl' if 'nfl' in z else None
+    if s=='Basket': return 'nba' if re.search(r'\bnba\b',z) else None
+    if s=='Hockey sur glace': return 'nhl' if 'nhl' in z else None
+    if s=='Rugby': return 'top14' if 'top 14' in z else 'rchamp' if 'champions cup' in z else 'rchal' if 'challenge cup' in z else None
+    if s!='Football': return None
+    for k,v in (('coupe du monde','wc'),('coupe de france','fra.coupe'),('coupe de la ligue anglaise','eng.lc'),('coupe d allemagne','ger.cup'),('premier league','Europe/London'),('bundesliga 2','ger.2'),('bundesliga','Europe/Berlin'),
+                ('portugal','Europe/Lisbon'),('ligue 2','fra.2'),('super lig','tur.1'),('ligue des champions','uefa.cl'),('ligue europa','uefa.el'),('ligue conference','uefa.ecl'),('efl championship','eng.2')):
+        if k in z: return v
 def officiel(p,cal):
-    if p['sp']!='Football' or not p['eq']: return None
-    z=norm(p['t']+' '+p['x']+' '+p['cat'])
-    lig='wc' if 'coupe du monde' in z else 'Europe/London' if 'premier league' in z else 'Europe/Berlin' if 'bundesliga' in z and 'bundesliga 2' not in z else 'Europe/Lisbon' if 'portugal' in z else None
+    """match du calendrier correspondant : celui qui commence a cette heure, sinon le dernier deja commence"""
+    if not p['eq']: return None
+    lig=ligue(p); e=p['eq']
     if not lig: return None
-    r=[m for m in cal if m[4]==lig and meme(m[0],p['eq'][0]) and meme(m[1],p['eq'][1])]
-    return r[0] if len(r)==1 else None
+    us=lig in('nfl','nba','nhl')
+    if us: r=[m for m in cal if m[4]==lig and ((surnom(m[0],e[0]) and surnom(m[1],e[1])) or (surnom(m[0],e[1]) and surnom(m[1],e[0])))]
+    else:  r=[m for m in cal if m[4]==lig and meme(m[0],e[0]) and meme(m[1],e[1])]
+    tot=p['a']+D.timedelta(minutes=80); r=[m for m in r if m[2]<=tot]
+    if us: r=[m for m in r if p['a']-m[2]<D.timedelta(days=14)]
+    return max(r,key=lambda m:(m[2],m[5])) if r else None
 
 def classer(p,g,h,cal):
     """-> (etat, sur, date_origine, nature_date) ; etat: direct/redif/inconnu"""
@@ -344,7 +405,7 @@ def classer(p,g,h,cal):
     if o:
         ec=(p['a']-o[2]).total_seconds()/60
         if -80<=ec<=25: return 'direct',1,None,None
-        if ec>90 and (o[3] or prev): return 'redif',1,o[2].astimezone(PARIS).date().isoformat(),'match'
+        if ec>90 and (o[3] or prev or o[5]): return 'redif',1,o[2].astimezone(PARIS).date().isoformat(),'match'
     if p['c'].startswith(('live','e360')): return 'direct',1,None,None
     if MULTI.search(p['orig']) and 'premier league' in norm(z):
         return ('direct',1,None,None) if any(m[4]=='Europe/London' and abs((p['a']-m[2]).total_seconds())<=2100 for m in cal) else ('redif',0,None,None)
