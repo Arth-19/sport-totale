@@ -126,7 +126,7 @@ function origine(p){
   return'';
 }
 const titre=p=>E(p.t.replace(' / ',' – '));
-const sous=p=>[p.sp&&p.sp!=='Omnisports'&&!nz(p.t).startsWith(nz(p.sp))?p.sp:'',p.x&&nz(p.x)!==nz(p.sp||'')&&!/^(Doc|Mag)\. ?Sport/i.test(p.x)?p.x:'',p.v?'affiche non précisée':''].filter(Boolean).map(E).join(' · ');
+const sous=p=>[p.sp&&p.sp!=='Omnisports'&&!nz(p.t).startsWith(nz(p.sp))?p.sp:'',p.x&&nz(p.x)!==nz(p.sp||'')&&!/^(Doc|Mag)\. ?Sport/i.test(p.x)?p.x:''].filter(Boolean).map(E).join(' · ');
 const plus=p=>p.d?`<details><summary>Détails</summary><p>${E(p.d)}</p></details>`:'';
 
 function vueNow(){
