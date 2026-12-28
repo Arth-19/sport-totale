@@ -60,6 +60,7 @@ details{margin-top:4px;font-size:15px}summary{cursor:pointer;color:var(--mut);pa
 .days button{flex:none;min-height:56px;min-width:74px;border:0;border-radius:6px;background:var(--soft);cursor:pointer;padding:6px 12px;line-height:1.2}
 .days b{display:block;font:700 22px/1 "Barlow Condensed","Arial Narrow",sans-serif}
 .days button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sel{display:block;margin-top:12px;font-size:14px;color:var(--mut)}.sel select{display:block;width:100%;max-width:340px;min-height:48px;font-size:16px;padding:8px 10px;margin-top:3px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}@media(max-width:640px){.sel select{max-width:none}}
 #nb{color:var(--mut);margin:8px 0 0;scroll-margin-top:84px}
 .ev{display:grid;grid-template-columns:84px minmax(0,1fr) 210px;gap:4px 18px;padding:14px 0;border-bottom:1px solid var(--line)}
 .ev .h{font-size:28px;font-variant-numeric:tabular-nums}.ev .h small{display:block;font:500 14px/1.4 Barlow,sans-serif;color:var(--mut)}
@@ -84,7 +85,8 @@ main{padding-block:12px 28px}
 }
 </style>
 <section id="programme" aria-label="Programme" hidden><div class="days" id="days" role="group" aria-label="Jour"></div>
-<div class="chips" id="fsport" role="group" aria-label="Sport"></div>
+<div class="chips" id="ftype" role="group" aria-label="Type de programme"></div>
+<label class="sel">Sport<select id="fsport"></select></label>
 <p id="nb" aria-live="polite"></p><div id="lprog"></div></section>
 <aside class="pied"><h2>Comment lire les statuts</h2>
 <p><span class="b direct">Direct</span> confirmé par une source : calendrier officiel, canal événementiel, ou première diffusion repérée. <span class="b direct est">Direct probable</span> déduit de l'horaire et de l'absence de diffusion antérieure.</p>
@@ -98,9 +100,9 @@ const F=o=>new Intl.DateTimeFormat('fr-FR',{timeZone:TZ,...o}), fh=F({hour:'2-di
 const H=m=>fh.format(m*6e4), K=m=>fk.format(m*6e4), N=()=>Date.now()/6e4, nz=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const TYPES=[['direct','Directs'],['redif','Rediffusions'],['resume','Résumés'],['doc','Documentaires'],['mag','Magazines']];
 let meta=null,P=[],CH={},ordre={};
-const S={sport:'',now:'tout',day:null};
-try{const o=JSON.parse(localStorage.getItem('sport-totale')||'{}');for(const k of['sport','now'])if(k in o)S[k]=o[k]}catch(e){}
-const save=()=>{try{const{sport,now}=S;localStorage.setItem('sport-totale',JSON.stringify({sport,now}))}catch(e){}};
+const S={sport:'',type:'tout',now:'tout',day:null};
+try{const o=JSON.parse(localStorage.getItem('sport-totale')||'{}');for(const k of['sport','type','now'])if(k in o)S[k]=o[k]}catch(e){}
+const save=()=>{try{const{sport,type,now}=S;localStorage.setItem('sport-totale',JSON.stringify({sport,type,now}))}catch(e){}};
 
 // famille d'un programme pour les filtres
 const fam=p=>p.g==='match'?p.k:p.g;
@@ -147,14 +149,16 @@ function vueProg(){
   const n=N(), jours=[...new Set(P.filter(p=>p.e>n||K(p.s)===K(n)).map(p=>K(p.s)))].filter(d=>d>=K(n)).sort();
   if(!jours.includes(S.day))S.day=jours[0];
   $('days').innerHTML=jours.map(d=>{const t=Date.parse(d+'T12:00:00Z');return`<button id="d-${d}" data-d="${d}" aria-pressed="${S.day===d}">${d===K(n)?'Auj.':fj.format(t)}<b>${fd.format(t)}</b></button>`}).join('');
-  const D=P.filter(p=>p.g==='match'&&K(p.s)===S.day&&p.e>n), nb={};D.forEach(p=>nb[p.sp]=(nb[p.sp]||0)+1);
-  if(S.sport&&!nb[S.sport])nb[S.sport]=0;
-  $('fsport').innerHTML=[['','Tous les sports'],...Object.keys(nb).sort((a,b)=>a.localeCompare(b,'fr')).map(s=>[s,s])].map(([k,t],i)=>`<button id="fs-${nz(k).replace(/[^a-z]/g,'')||'tous'}" data-k="${E(k)}" aria-pressed="${S.sport===k}">${E(t)}</button>`).join('');
+  const D=P.filter(p=>p.g!=='attente'&&K(p.s)===S.day&&p.e>n&&(S.type==='tout'||fam(p)===S.type)), sp=[...new Set(D.map(p=>p.sp))].sort((a,b)=>a.localeCompare(b,'fr'));
+  // sport absent avec ce jour et ce type : retour à tous les sports
+  if(S.sport&&!sp.includes(S.sport)){S.sport='';save()}
+  $('fsport').innerHTML='<option value="">Tous les sports</option>'+sp.map(s=>`<option value="${E(s)}">${E(s)}</option>`).join('');$('fsport').value=S.sport;
   const L=D.filter(p=>!S.sport||p.sp===S.sport);
+  $('ftype').innerHTML=[['tout','Tout'],...TYPES].map(([k,t])=>`<button id="ft-${k}" data-k="${k}" aria-pressed="${S.type===k}">${t}</button>`).join('');
   // même match au même moment sur plusieurs chaînes : une seule ligne
   const G=[];
   for(const p of L){const g=p.g==='match'&&!p.v&&G.find(g=>g.p.t===p.t&&Math.abs(g.p.s-p.s)<=10);if(g)g.c.push(p.c);else G.push({p,c:[p.c]})}
-  $('nb').textContent=G.length?`${G.length} programme${G.length>1?'s':''}`:'Aucun événement pour ce sport ce jour-là.';
+  $('nb').textContent=G.length?`${G.length} programme${G.length>1?'s':''}`:'Aucun programme avec ces filtres ce jour-là.';
   $('lprog').innerHTML=G.map(({p,c})=>`<article class="ev${p.e<=n?' fini':''}"><div class="h big">${H(p.s)}<small>fin ${H(p.e)}</small></div><div><h3>${titre(p)}</h3><p class="sub">${sous(p)}</p><div class="l">${badge(p)}<span class="orig">${p.s<=n&&p.e>n?'En cours. ':''}${origine(p)}</span></div>${plus(p)}</div><div class="c">${c.sort((a,b)=>ordre[a]-ordre[b]).map(x=>`<span>${E(CH[x])}</span>`).join('')}</div></article>`).join('');
 }
 function vue(){
@@ -164,11 +168,12 @@ function vue(){
 }
 let min=-1;
 function tic(){const n=N();$('clock').textContent=H(n);if(meta&&Math.floor(n)!==min){min=Math.floor(n);if(!$('maintenant').hidden)vueNow()}}
-const RUB=['fnow','days','fsport'];
+const RUB=['fnow','days','ftype'];
 const garde=fn=>e=>{const b=e.target.closest('button');if(!b)return;const id=b.id,sc=RUB.map(i=>$(i).scrollLeft);fn(b.dataset);save();vue();RUB.forEach((i,k)=>$(i).scrollLeft=sc[k]);const x=$(id);if(x){x.focus({preventScroll:true});const p=x.parentElement;p.scrollTo({left:x.offsetLeft-p.offsetLeft-(p.clientWidth-x.offsetWidth)/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}};
 $('fnow').addEventListener('click',garde(d=>S.now=d.k));
 $('days').addEventListener('click',e=>{const b=e.target.closest('button');garde(d=>S.day=d.d)(e);if(b&&matchMedia('(max-width:640px)').matches&&$('days').getBoundingClientRect().top<=0)$('nb').scrollIntoView({block:'start'})});
-$('fsport').addEventListener('click',garde(d=>S.sport=d.k));
+$('ftype').addEventListener('click',garde(d=>S.type=d.k));
+$('fsport').addEventListener('change',e=>{S.sport=e.target.value;save();vueProg()});
 addEventListener('hashchange',()=>{vue();scrollTo(0,0)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){min=-1;tic()}});
 
