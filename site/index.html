@@ -90,7 +90,7 @@ main{padding-block:12px 28px}
 <p id="nb" aria-live="polite"></p><div id="lprog"></div></section>
 <aside class="pied"><h2>Comment lire les statuts</h2>
 <p><span class="b direct">Direct</span> déduit des calendriers officiels, de la chaîne, de l'horaire et de l'absence de diffusion antérieure. Une erreur reste possible.</p>
-<p><span class="b redif">Rediffusion</span> avec la date du match, de l'émission ou de la première diffusion repérée quand elle est connue. L'app mémorise les diffusions depuis le <span id="histo"></span>.</p>
+<p><span class="b redif">Rediffusion</span> avec la date de l'événement ou de l'émission. « Déjà diffusé » indique le premier passage repéré, quand la date de l'événement est inconnue. L'app mémorise les diffusions depuis le <span id="histo"></span>.</p>
 <p id="manque"></p><p>Guide personnel non officiel, établi à partir de guides TV publics. Heures de Paris. Les chaînes peuvent modifier leur grille en dernière minute.</p></aside>
 </main>
 <script>
@@ -115,16 +115,20 @@ function badge(p){
   const n={doc:'Documentaire',resume:'Résumé / rétro',mag:'Magazine'}[p.g];
   return`<span class="b ${p.g}">${n}</span>`+(p.k==='redif'?' <span class="b redif">Rediffusion</span>':'');
 }
+// nom de l'événement selon le sport : [nom avec article, « joué »]
+const EV={'Formule 1':['Course','disputée','de la course'],'Moto':['Course','disputée','de la course'],'Sports auto':['Course','disputée','de la course'],'Cyclisme':['Course','disputée','de la course'],'Golf':['Tournoi','joué','du tournoi'],'Sports de combat':['Combat','disputé','du combat']};
+const MATCH=['Match','joué','du match'], EPREUVE=['Épreuve','disputée',"de l'épreuve"], JEU=['Football','Rugby','Basket','Handball','Volley','Hockey sur glace','Football américain','Tennis','Snooker'];
 function origine(p){
   if(p.k==='inedit')return'Inédit';
-  if(p.k==='redif'){
-    if(p.n==='mondial')return'Match de la Coupe du monde de juin-juillet 2026';
-    if(p.n==='ancienne')return"Édition précédente, date non communiquée";
-    if(!p.o)return'Date du direct non communiquée';
-    const j=jour(p.o), le=/^(hier|auj)/.test(j)?j:'le '+j;
-    return{match:'Match joué '+le,direct:'Diffusé en direct '+le,emission:/^(hier|auj)/.test(j)?"Émission d'"+j:'Émission du '+j,diffusion:'Déjà diffusé '+le}[p.n]||'';
-  }
-  return'';
+  if(p.k!=='redif')return'';
+  const [nom,fait,du]=/multi(plex|ligue)/i.test(p.t)?['Matchs','joués','des matchs']:EV[p.sp]||(JEU.includes(p.sp)?MATCH:EPREUVE);
+  if(p.n==='mondial')return`${nom} ${fait} en juin ou juillet 2026`;
+  if(p.n==='ancienne')return`${nom} d'une édition précédente`;
+  if(!p.o)return p.g==='match'?`Date ${du} inconnue`:'';
+  const j=jour(p.o), le=/^(hier|auj)/.test(j)?j:'le '+j;
+  if(p.n==='emission')return/^(hier|auj)/.test(j)?"Émission d'"+j:'Émission du '+j;
+  // 'match' = calendrier officiel, 'direct' = passage en direct repéré : dans les deux cas, c'est la date de l'événement
+  return p.n==='match'||p.n==='direct'?`${nom} ${fait} ${le}`:'Déjà diffusé '+le;
 }
 const titre=p=>E(p.t.replace(' / ',' – '));
 const sous=p=>{const s=p.sp&&p.sp!=='Omnisports'?`<b class="sp">${E(p.sp)}</b>`:'',x=p.x&&nz(p.x)!==nz(p.sp||'')&&!/^(Doc|Mag)\. ?Sport/i.test(p.x)?`<span>${E(p.x)}</span>`:'';return s+x};
