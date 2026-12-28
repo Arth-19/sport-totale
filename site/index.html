@@ -35,7 +35,7 @@ main{padding-block:20px 48px}
 <p class="msg" id="alerte" hidden></p>
 <style>
 .b{display:inline-block;padding:2px 8px;border-radius:4px;font-weight:600;font-size:14px;line-height:1.4;border:1.5px solid currentColor;white-space:nowrap}
-.direct{background:var(--live);border-color:var(--live);color:light-dark(#fff,#1a0004)}.direct.est{background:none;color:var(--live)}
+.direct{background:var(--live);border-color:var(--live);color:light-dark(#fff,#1a0004)}
 .redif{color:var(--re)}.doc,.resume{color:var(--doc)}.mag{color:var(--mut)}
 .orig{color:var(--mut);font-size:15px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -48,7 +48,6 @@ main{padding-block:20px 48px}
 .l{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:6px}
 .sub{margin:2px 0 0}
 .bar{height:5px;background:var(--line);border-radius:3px;margin:10px 0 6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--mut)}.islive .bar i{background:var(--live)}
-.next{font-size:15px;color:var(--mut);margin:0}
 
 .rien{margin:20px 0 0;color:var(--mut)}
 details{margin-top:4px;font-size:15px}summary{cursor:pointer;color:var(--mut);padding:4px 0;width:max-content;max-width:100%}details p{margin:2px 0 4px;max-width:68ch}
@@ -89,7 +88,7 @@ main{padding-block:12px 28px}
 <label class="sel">Sport<select id="fsport"></select></label>
 <p id="nb" aria-live="polite"></p><div id="lprog"></div></section>
 <aside class="pied"><h2>Comment lire les statuts</h2>
-<p><span class="b direct">Direct</span> confirmé par une source : calendrier officiel, canal événementiel, ou première diffusion repérée. <span class="b direct est">Direct probable</span> déduit de l'horaire et de l'absence de diffusion antérieure.</p>
+<p><span class="b direct">Direct</span> déduit des calendriers officiels, de la chaîne, de l'horaire et de l'absence de diffusion antérieure. Une erreur reste possible.</p>
 <p><span class="b redif">Rediffusion</span> avec la date du match, de l'émission ou de la première diffusion repérée quand elle est connue. L'app mémorise les diffusions depuis le <span id="histo"></span>.</p>
 <p id="manque"></p><p>Guide personnel non officiel, établi à partir de guides TV publics. Heures de Paris. Les chaînes peuvent modifier leur grille en dernière minute.</p></aside>
 </main>
@@ -109,7 +108,7 @@ const fam=p=>p.g==='match'?p.k:p.g;
 const jour=o=>{const d=Date.parse(o+'T12:00:00Z');return o===K(N())?"aujourd'hui":o===K(N()-1440)?'hier':fl.format(d)};
 function badge(p){
   if(p.g==='match'){
-    if(p.k==='direct')return`<span class="b direct${p.q?'':' est'}">${p.q?'Direct':'Direct probable'}</span>`;
+    if(p.k==='direct')return'<span class="b direct">Direct</span>';
     return'<span class="b redif">Rediffusion</span>';
   }
   const n={doc:'Documentaire',resume:'Résumé / rétro',mag:'Magazine'}[p.g];
@@ -134,14 +133,13 @@ function vueNow(){
   const n=N(), L=[];
   for(const c of meta.chaines){
     const l=P.filter(p=>p.c===c.id), p=l.find(p=>p.s<=n&&p.e>n&&p.g!=='attente');
-    const nx=l.find(q=>q.s>n&&q.g!=='attente');
-    if(p)L.push({c,p,nx});
+    if(p)L.push({c,p});
   }
   L.sort((a,b)=>ordre[a.c.id]-ordre[b.c.id]);
   const f=x=>fam(x.p), opts=[['tout','Tout'],...TYPES].map(([k,t])=>[k,t,k==='tout'?L.length:L.filter(x=>f(x)===k).length]);
   $('fnow').innerHTML=opts.map(([k,t,q])=>`<button id="fn-${k}" data-k="${k}" aria-pressed="${S.now===k}">${t} ${q}</button>`).join('');
   const A=S.now==='tout'?L:L.filter(x=>f(x)===S.now), ouverts=new Set([...document.querySelectorAll('#lnow details[open]')].map(d=>d.closest('.now').dataset.c));
-  $('lnow').innerHTML=A.map(({c,p,nx})=>`<article class="now${p.k==='direct'?' islive':''}" data-c="${c.id}"><div><div class="ch">${E(c.nom)}</div><div class="tm">${H(p.s)} – ${H(p.e)}</div></div><div><h3>${titre(p)}</h3><p class="sub">${sous(p)}</p><div class="l">${badge(p)}<span class="orig">${origine(p)}</span></div><div class="bar" role="progressbar" aria-label="Avancement" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round((n-p.s)/(p.e-p.s)*100)}"><i style="width:${(n-p.s)/(p.e-p.s)*100}%"></i></div><p class="next">${nx?`Ensuite à ${K(nx.s)!==K(n)?fd.format(nx.s*6e4)+', ':''}${H(nx.s)} : ${titre(nx)}${nx.g==='match'&&nx.k==='direct'?' (direct)':''}`:'Suite non publiée'}</p>${plus(p)}</div></article>`).join('')||`<p class="rien">${S.now==='direct'?'Aucun direct en ce moment.':'Rien dans cette catégorie en ce moment.'}</p>`;
+  $('lnow').innerHTML=A.map(({c,p})=>`<article class="now${p.k==='direct'?' islive':''}" data-c="${c.id}"><div><div class="ch">${E(c.nom)}</div><div class="tm">${H(p.s)} – ${H(p.e)}</div></div><div><h3>${titre(p)}</h3><p class="sub">${sous(p)}</p><div class="l">${badge(p)}<span class="orig">${origine(p)}</span></div><div class="bar" role="progressbar" aria-label="Avancement" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round((n-p.s)/(p.e-p.s)*100)}"><i style="width:${(n-p.s)/(p.e-p.s)*100}%"></i></div>${plus(p)}</div></article>`).join('')||`<p class="rien">${S.now==='direct'?'Aucun direct en ce moment.':'Rien dans cette catégorie en ce moment.'}</p>`;
   document.querySelectorAll('#lnow .now').forEach(a=>{if(ouverts.has(a.dataset.c)){const d=a.querySelector('details');if(d)d.open=true}});
 }
 
